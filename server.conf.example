@@ -8,7 +8,7 @@ doc_root=./sites
 # MySQL 数据库连接
 db_host=127.0.0.1
 db_port=3306
-db_user=root
+db_user=test01
 db_password=your_password_here
 db_name=reactor_web
 
