@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reactor Web Server</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Reactor Web Server</h1>
+        <p class="subtitle">基于主从 Reactor 模式的静态 Web 服务器</p>
+        <ul>
+            <li>静态 HTML / CSS / JS 资源服务</li>
+            <li>MySQL 访问日志与错误日志持久化</li>
+            <li>epoll 非阻塞 I/O + 多 Worker 并发</li>
+        </ul>
+        <p id="status">页面加载成功</p>
+    </main>
+    <script src="/js/app.js"></script>
+</body>
+</html>
