@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合并两个有序链表 - 递归动画演示</title>
+<style>
+:root {
+    --bg: #0a0e17;
+    --panel-bg: #111827;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --text: #c9d1d9;
+    --text-dim: #6b7280;
+    --node-a: #06b6d4;
+    --node-b: #a855f7;
+    --node-merged: #10b981;
+    --node-highlight: #f59e0b;
+    --danger: #ef4444;
+    --glass: rgba(17, 24, 39, 0.85);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(124,58,237,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse at 50% 90%, rgba(16,185,129,0.04) 0%, transparent 50%);
+}
+
+canvas#bgCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.container { max-width: 1300px; margin: 0 auto; padding: 20px 24px; position: relative; z-index: 1; }
+
+/* Header */
+.header { text-align: center; padding: 28px 0 20px; }
+.header h1 {
+    font-size: 2rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #38bdf8, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1px;
+}
+.header .subtitle {
+    color: var(--text-dim); font-size: 0.9rem; margin-top: 4px;
+    letter-spacing: 2px; text-transform: uppercase;
+}
+
+/* Panel */
+.panel {
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.3);
+}
+
+.panel-title {
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--accent); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+}
+.panel-title::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+/* Controls */
+.controls-row {
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;
+}
+.control-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 180px; }
+.control-group label {
+    font-size: 0.75rem; color: var(--text-dim); letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.control-group input {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: 'Consolas', 'Fira Code', 'Courier New', monospace;
+    outline: none;
+    transition: all 0.2s;
+}
+.control-group input:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(0,212,255,0.15); }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.btn {
+    padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.5px; transition: all 0.25s;
+    background: rgba(255,255,255,0.04); color: var(--text);
+    position: relative; overflow: hidden;
+}
+.btn:hover { border-color: var(--accent); box-shadow: 0 0 16px rgba(0,212,255,0.1); }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary { background: rgba(0,212,255,0.15); border-color: var(--accent); color: var(--accent); }
+.btn-primary:hover { background: rgba(0,212,255,0.25); box-shadow: 0 0 24px rgba(0,212,255,0.25); }
+
+.btn-success { background: rgba(16,185,129,0.12); border-color: #10b981; color: #10b981; }
+.btn-success:hover { background: rgba(16,185,129,0.22); box-shadow: 0 0 24px rgba(16,185,129,0.2); }
+
+.btn-warning { background: rgba(245,158,11,0.12); border-color: #f59e0b; color: #f59e0b; }
+.btn-warning:hover { background: rgba(245,158,11,0.22); }
+
+.btn-danger { background: rgba(239,68,68,0.12); border-color: #ef4444; color: #ef4444; }
+.btn-danger:hover { background: rgba(239,68,68,0.22); }
+
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+
+/* Speed Control */
+.speed-group { min-width: 220px; }
+.speed-group input[type="range"] {
+    width: 100%; -webkit-appearance: none;
+    height: 6px; border-radius: 3px; background: var(--border);
+    outline: none; cursor: pointer;
+}
+.speed-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,255,0.5); cursor: pointer;
+}
+.speed-label { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-dim); }
+
+/* Main Viz */
+.viz-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+
+/* Call Stack */
+.call-stack-panel { min-height: 320px; }
+.stack-frame {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    font-family: 'Consolas', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    transition: all 0.4s ease;
+    position: relative;
+}
+.stack-frame.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 16px rgba(0,212,255,0.15);
+    background: rgba(0,212,255,0.06);
+}
+.stack-frame.completed {
+    border-color: #10b981;
+    color: #10b981;
+}
+.stack-frame .depth-indicator {
+    display: inline-block; width: 14px; height: 14px; border-radius: 3px;
+    margin-right: 8px; vertical-align: middle;
+}
+
+/* Lists Viz */
+.lists-area { display: flex; flex-direction: column; gap: 20px; }
+
+.list-row {
+    display: flex; align-items: center; gap: 0;
+    padding: 8px 0; position: relative;
+}
+.list-label {
+    font-size: 0.7rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase;
+    width: 40px; flex-shrink: 0;
+}
+
+.list-nodes { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+
+.node {
+    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    font-weight: 700; font-size: 1rem;
+    font-family: 'Consolas', 'Fira Code', monospace;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    flex-shrink: 0;
+}
+
+.node-a {
+    background: rgba(6,182,212,0.12); border: 2px solid rgba(6,182,212,0.5);
+    color: var(--node-a); box-shadow: 0 0 12px rgba(6,182,212,0.15);
+}
+.node-b {
+    background: rgba(168,85,247,0.12); border: 2px solid rgba(168,85,247,0.5);
+    color: var(--node-b); box-shadow: 0 0 12px rgba(168,85,247,0.15);
+}
+.node-merged {
+    background: rgba(16,185,129,0.12); border: 2px solid rgba(16,185,129,0.5);
+    color: var(--node-merged); box-shadow: 0 0 12px rgba(16,185,129,0.15);
+}
+.node-highlight {
+    border-color: var(--node-highlight) !important;
+    color: var(--node-highlight) !important;
+    box-shadow: 0 0 24px rgba(245,158,11,0.4) !important;
+    animation: pulse 0.8s ease-in-out infinite;
+}
+.node-compared {
+    animation: comparePulse 0.6s ease-in-out;
+}
+.node-chosen {
+    animation: chosenGlow 1s ease-in-out;
+}
+.node-dimmed { opacity: 0.35; }
+.node-chosen-pending {
+    border-color: #f59e0b !important;
+    color: #f59e0b !important;
+    box-shadow: 0 0 20px rgba(245,158,11,0.3) !important;
+    animation: pulse 0.8s ease-in-out infinite;
+}
+.node-chosen-done {
+    border-style: solid !important;
+    border-color: #10b981 !important;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+@keyframes comparePulse {
+    0%, 100% { transform: scale(1); }
+    30% { transform: scale(1.12); }
+}
+@keyframes chosenGlow {
+    0% { box-shadow: 0 0 8px rgba(16,185,129,0.3); }
+    50% { box-shadow: 0 0 32px rgba(16,185,129,0.7); }
+    100% { box-shadow: 0 0 12px rgba(16,185,129,0.15); }
+}
+
+.arrow {
+    width: 32px; height: 2px;
+    background: var(--text-dim);
+    position: relative; flex-shrink: 0;
+    margin: 0 2px;
+}
+.arrow::after {
+    content: ''; position: absolute; right: -1px; top: -4px;
+    width: 0; height: 0;
+    border-left: 8px solid var(--text-dim);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+}
+
+.null-node {
+    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    color: var(--text-dim); font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+/* Info Bar */
+.info-bar {
+    display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+    margin-top: 8px;
+}
+.info-tag {
+    padding: 6px 14px; border-radius: 20px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--text-dim);
+}
+.info-tag .val { color: var(--accent); font-family: 'Consolas', monospace; }
+
+/* Source Code */
+.source-panel { margin-top: 4px; }
+.source-code {
+    background: rgba(0,0,0,0.4);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-family: 'Consolas', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.85rem; line-height: 1.8;
+    overflow-x: auto; white-space: pre;
+    color: #c9d1d9;
+    border: 1px solid var(--border);
+}
+.source-code .kw { color: #ff79c6; }
+.source-code .fn { color: #50fa7b; }
+.source-code .comment { color: #6272a4; font-style: italic; }
+.source-code .var { color: #f1fa8c; }
+.source-code .num { color: #bd93f9; }
+.source-code .op { color: #ff79c6; }
+.source-code .str { color: #f1fa8c; }
+.source-code .hl-line {
+    display: inline-block; width: 100%;
+    background: rgba(0,212,255,0.08);
+    border-left: 3px solid var(--accent);
+    padding-left: 12px; margin-left: -15px;
+}
+
+/* Depth colors */
+.depth-0 { border-left-color: #00d4ff; }
+.depth-1 { border-left-color: #38bdf8; }
+.depth-2 { border-left-color: #818cf8; }
+.depth-3 { border-left-color: #a78bfa; }
+.depth-4 { border-left-color: #c084fc; }
+
+/* Step counter */
+.step-counter {
+    text-align: center; font-size: 0.8rem; color: var(--text-dim); margin-top: 8px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .viz-grid { grid-template-columns: 1fr; }
+    .controls-row { flex-direction: column; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Description text */
+.desc-text {
+    font-size: 0.85rem; color: var(--text-dim); min-height: 24px;
+    text-align: center; margin: 4px 0; letter-spacing: 0.5px;
+}
+.desc-text .highlight { color: var(--accent); font-weight: 600; }
+
+/* Merged result row */
+.result-row {
+    border-top: 2px dashed var(--border);
+    padding-top: 16px; margin-top: 4px;
+}
+.result-label { color: var(--node-merged); }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>合并两个有序链表 · 递归动画</h1>
+        <p class="subtitle">Merge Two Sorted Lists — Recursive Visualization</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="panel">
+        <div class="panel-title">控制面板</div>
+        <div class="controls-row">
+            <div class="control-group">
+                <label>🔵 链表 A（升序，逗号分隔）</label>
+                <input id="listAInput" value="1,3,5,7" placeholder="例如: 1,3,5,7">
+            </div>
+            <div class="control-group">
+                <label>🟣 链表 B（升序，逗号分隔）</label>
+                <input id="listBInput" value="2,4,6,8" placeholder="例如: 2,4,6,8">
+            </div>
+            <div class="control-group speed-group">
+                <label>⚡ 动画速度</label>
+                <input type="range" id="speedSlider" min="1" max="10" value="5" step="1">
+                <div class="speed-label"><span>🐢 慢</span><span>🐇 快</span></div>
+            </div>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+            <button class="btn btn-success" id="btnApply" title="应用链表修改">📝 应用修改</button>
+            <button class="btn btn-primary" id="btnStart">▶ 开始动画</button>
+            <button class="btn btn-warning" id="btnPause">⏸ 暂停</button>
+            <button class="btn" id="btnStep">⏭ 单步前进</button>
+            <button class="btn" id="btnStepBack">⏮ 单步后退</button>
+            <button class="btn btn-danger" id="btnReset">↺ 重置</button>
+        </div>
+    </div>
+
+    <!-- Main Visualization -->
+    <div class="viz-grid">
+        <!-- Call Stack -->
+        <div class="panel call-stack-panel">
+            <div class="panel-title">📚 递归调用栈</div>
+            <div id="callStack"></div>
+        </div>
+
+        <!-- Linked Lists -->
+        <div class="panel">
+            <div class="panel-title">🔗 链表可视化</div>
+            <div class="lists-area">
+                <div class="list-row">
+                    <span class="list-label" style="color:var(--node-a)">A</span>
+                    <div class="list-nodes" id="listADisplay"></div>
+                </div>
+                <div class="list-row">
+                    <span class="list-label" style="color:var(--node-b)">B</span>
+                    <div class="list-nodes" id="listBDisplay"></div>
+                </div>
+                <div class="list-row result-row">
+                    <span class="list-label result-label">结果</span>
+                    <div class="list-nodes" id="listMergedDisplay"></div>
+                </div>
+            </div>
+            <div class="desc-text" id="descText"></div>
+            <div class="step-counter" id="stepCounter"></div>
+        </div>
+    </div>
+
+    <!-- Source Code -->
+    <div class="panel source-panel">
+        <div class="panel-title">📜 函数源码</div>
+        <pre class="source-code" id="sourceCode"></pre>
+    </div>
+</div>
+
+<script>
+// ==================== Background Particles ====================
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let particles = [];
+function resizeBg() {
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+}
+resizeBg();
+window.addEventListener('resize', resizeBg);
+
+class Particle {
+    constructor() {
+        this.reset();
+    }
+    reset() {
+        this.x = Math.random() * bgCanvas.width;
+        this.y = Math.random() * bgCanvas.height;
+        this.size = Math.random() * 1.5 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.3;
+        this.speedY = (Math.random() - 0.5) * 0.3;
+        this.opacity = Math.random() * 0.4 + 0.1;
+    }
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > bgCanvas.width || this.y < 0 || this.y > bgCanvas.height) {
+            this.reset();
+        }
+    }
+    draw() {
+        bgCtx.beginPath();
+        bgCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(0,212,255,${this.opacity})`;
+        bgCtx.fill();
+    }
+}
+
+for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+function animateBg() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    // Draw subtle connections between close particles
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 100) {
+                bgCtx.beginPath();
+                bgCtx.moveTo(particles[i].x, particles[i].y);
+                bgCtx.lineTo(particles[j].x, particles[j].y);
+                bgCtx.strokeStyle = `rgba(0,212,255,${0.04 * (1 - dist / 100)})`;
+                bgCtx.lineWidth = 0.5;
+                bgCtx.stroke();
+            }
+        }
+    }
+    requestAnimationFrame(animateBg);
+}
+animateBg();
+
+// ==================== Linked List Model ====================
+class ListNode {
+    constructor(val, next = null) {
+        this.val = val;
+        this.next = next;
+    }
+}
+
+function arrayToList(arr) {
+    if (!arr || arr.length === 0) return null;
+    const dummy = new ListNode(0);
+    let curr = dummy;
+    for (const v of arr) {
+        curr.next = new ListNode(v);
+        curr = curr.next;
+    }
+    return dummy.next;
+}
+
+function listToArray(head) {
+    const arr = [];
+    while (head) { arr.push(head.val); head = head.next; }
+    return arr;
+}
+
+function cloneList(head) {
+    return arrayToList(listToArray(head));
+}
+
+// ==================== Animation Step Generation ====================
+// We simulate the recursive merge and record every step
+function generateSteps(l1, l2) {
+    const steps = [];
+    const nodeMap = new Map(); // id -> { val, from: 'a'|'b' }
+    let idCounter = 0;
+    function nodeId(node) {
+        if (!node) return 'null';
+        if (!nodeMap.has(node)) {
+            nodeMap.set(node, { id: ++idCounter, val: node.val });
+        }
+        return nodeMap.get(node).id;
+    }
+
+    function recurse(n1, n2, depth, path) {
+        // Record entering this call
+        const l1Arr = listToArray(n1);
+        const l2Arr = listToArray(n2);
+        steps.push({
+            type: 'enter',
+            depth,
+            l1Remaining: l1Arr,
+            l2Remaining: l2Arr,
+            l1Curr: n1 ? n1.val : null,
+            l2Curr: n2 ? n2.val : null,
+            n1Id: n1 ? nodeId(n1) : null,
+            n2Id: n2 ? nodeId(n2) : null,
+            path: [...path],
+            description: n1 && n2
+                ? `merge(${n1.val}→..., ${n2.val}→...) 比较 ${n1.val} 与 ${n2.val}`
+                : n1
+                    ? `merge(${n1.val}→..., null) → 返回 A 剩余部分`
+                    : n2
+                        ? `merge(null, ${n2.val}→...) → 返回 B 剩余部分`
+                        : `merge(null, null) → 返回 null`,
+            resultSoFar: null,
+        });
+
+        // Base cases
+        if (!n1) {
+            steps.push({ type: 'base_return_b', depth, returnVal: n2 ? n2.val : null, returnList: listToArray(n2), path: [...path], description: n2 ? `🏁 l1=null → 返回链表 B: 头=${n2.val} → [${listToArray(n2).join('→')}]` : '🏁 返回 null' });
+            return n2;
+        }
+        if (!n2) {
+            steps.push({ type: 'base_return_a', depth, returnVal: n1.val, returnList: listToArray(n1), path: [...path], description: `🏁 l2=null → 返回链表 A: 头=${n1.val} → [${listToArray(n1).join('→')}]` });
+            return n1;
+        }
+
+        // Compare
+        steps.push({
+            type: 'compare',
+            depth,
+            val1: n1.val, val2: n2.val,
+            n1Id: nodeId(n1), n2Id: nodeId(n2),
+            l1Remaining: l1Arr, l2Remaining: l2Arr,
+            path: [...path],
+            description: `比较 ${n1.val} ≤ ${n2.val} ? ${n1.val <= n2.val ? '✅ 是' : '❌ 否'}`,
+        });
+
+        let result;
+        if (n1.val <= n2.val) {
+            steps.push({
+                type: 'choose_l1',
+                depth,
+                chosenVal: n1.val,
+                chosenId: nodeId(n1),
+                n1Id: nodeId(n1), n2Id: nodeId(n2),
+                l1Remaining: l1Arr, l2Remaining: l2Arr,
+                path: [...path],
+                description: `🔑 ${n1.val} ≤ ${n2.val}，选 <b style="color:var(--node-a)">${n1.val}</b>（来自A）作为头节点 → 递归合并 ${n1.val}.next 与 ${n2.val}`,
+            });
+            const subResult = recurse(n1.next, n2, depth + 1, [...path, 'L']);
+            n1.next = subResult;
+            result = n1;
+            steps.push({
+                type: 'link_l1',
+                depth,
+                chosenVal: n1.val,
+                chosenId: nodeId(n1),
+                subResultList: listToArray(subResult),
+                fullResultList: listToArray(result),
+                path: [...path],
+                description: `🔗 ${n1.val}.next = [${listToArray(subResult).join('→')}]，深度${depth} 返回 [${listToArray(result).join('→')}]`,
+            });
+        } else {
+            steps.push({
+                type: 'choose_l2',
+                depth,
+                chosenVal: n2.val,
+                chosenId: nodeId(n2),
+                n1Id: nodeId(n1), n2Id: nodeId(n2),
+                l1Remaining: l1Arr, l2Remaining: l2Arr,
+                path: [...path],
+                description: `🔑 ${n1.val} > ${n2.val}，选 <b style="color:var(--node-b)">${n2.val}</b>（来自B）作为头节点 → 递归合并 ${n1.val} 与 ${n2.val}.next`,
+            });
+            const subResult = recurse(n1, n2.next, depth + 1, [...path, 'R']);
+            n2.next = subResult;
+            result = n2;
+            steps.push({
+                type: 'link_l2',
+                depth,
+                chosenVal: n2.val,
+                chosenId: nodeId(n2),
+                subResultList: listToArray(subResult),
+                fullResultList: listToArray(result),
+                path: [...path],
+                description: `🔗 ${n2.val}.next = [${listToArray(subResult).join('→')}]，深度${depth} 返回 [${listToArray(result).join('→')}]`,
+            });
+        }
+
+        steps.push({
+            type: 'return',
+            depth,
+            returnVal: result.val,
+            returnList: listToArray(result),
+            path: [...path],
+            description: `✅ 深度 ${depth} 返回: 头=${result.val} → [${listToArray(result).join('→')}]`,
+        });
+
+        return result;
+    }
+
+    recurse(l1, l2, 0, []);
+    return steps;
+}
+
+// ==================== State Management ====================
+let listA = null;
+let listB = null;
+let steps = [];
+let currentStepIndex = -1;
+let isPlaying = false;
+let animationTimer = null;
+let speed = 5; // 1-10
+
+function getDelay() {
+    // speed 1=slowest(3000ms), speed 10=fastest(200ms)
+    return 3200 - speed * 300;
+}
+
+function parseInput(inputEl) {
+    const raw = inputEl.value.trim();
+    if (!raw) return [];
+    return raw.split(',').map(s => {
+        const n = parseInt(s.trim(), 10);
+        if (isNaN(n)) throw new Error(`无效数字: "${s.trim()}"`);
+        return n;
+    }).sort((a, b) => a - b); // auto sort to ensure ascending order
+}
+
+function applyLists() {
+    try {
+        const arrA = parseInput(document.getElementById('listAInput'));
+        const arrB = parseInput(document.getElementById('listBInput'));
+        listA = arrayToList(arrA);
+        listB = arrayToList(arrB);
+
+        // Generate steps with cloned lists (original preserved for reset)
+        const clonedA = cloneList(listA);
+        const clonedB = cloneList(listB);
+        steps = generateSteps(clonedA, clonedB);
+
+        currentStepIndex = -1;
+        stopAnimation();
+        renderAll();
+        updateStepCounter();
+        updateDesc('');
+        document.getElementById('listAInput').value = arrA.join(',');
+        document.getElementById('listBInput').value = arrB.join(',');
+    } catch (e) {
+        updateDesc(`⚠️ 输入错误: ${e.message}`, '#ef4444');
+    }
+}
+
+// ==================== Rendering ====================
+function renderList(containerId, head, highlightId, comparedIds, type, remainingVals, chosenIdx, confirmedIndices) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    if (!head) {
+        const nullEl = document.createElement('div');
+        nullEl.className = 'null-node';
+        nullEl.textContent = 'NULL';
+        container.appendChild(nullEl);
+        return;
+    }
+
+    let curr = head;
+    let idx = 0;
+    while (curr) {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'node';
+        if (type === 'a') nodeEl.classList.add('node-a');
+        else if (type === 'b') nodeEl.classList.add('node-b');
+        else if (type === 'merged') nodeEl.classList.add('node-merged');
+
+        if (highlightId === idx) {
+            nodeEl.classList.add('node-highlight');
+        }
+        if (comparedIds && comparedIds.includes(idx)) {
+            nodeEl.classList.add('node-compared');
+        }
+        if (chosenIdx === idx) {
+            nodeEl.classList.add('node-chosen-pending');
+        }
+        if (confirmedIndices && confirmedIndices.includes(idx)) {
+            nodeEl.classList.add('node-chosen-done');
+        }
+        if (remainingVals !== undefined && idx >= remainingVals.length) {
+            nodeEl.classList.add('node-dimmed');
+        }
+
+        nodeEl.textContent = curr.val;
+        nodeEl.dataset.idx = idx;
+        nodeEl.dataset.val = curr.val;
+        container.appendChild(nodeEl);
+
+        curr = curr.next;
+        idx++;
+
+        if (curr || (remainingVals !== undefined && idx < remainingVals.length + 1)) {
+            const arrowEl = document.createElement('div');
+            arrowEl.className = 'arrow';
+            container.appendChild(arrowEl);
+        }
+    }
+
+    if (head) {
+        const nullEl = document.createElement('div');
+        nullEl.className = 'null-node';
+        nullEl.textContent = 'NULL';
+        container.appendChild(nullEl);
+    }
+}
+
+function renderCallStack() {
+    const container = document.getElementById('callStack');
+    container.innerHTML = '';
+
+    if (currentStepIndex < 0 || steps.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px 0;">等待动画开始...</div>';
+        return;
+    }
+
+    // Track chosen and linked state per depth
+    const depthChosen = {};
+    const depthLinked = {};
+    const completedDepths = new Set();
+    for (let i = 0; i <= currentStepIndex; i++) {
+        const s = steps[i];
+        if (s.type === 'choose_l1') { depthChosen[s.depth] = { val: s.chosenVal, from: 'A' }; }
+        if (s.type === 'choose_l2') { depthChosen[s.depth] = { val: s.chosenVal, from: 'B' }; }
+        if (s.type === 'link_l1' || s.type === 'link_l2') { depthLinked[s.depth] = true; }
+        if (s.type === 'return' || s.type === 'base_return_a' || s.type === 'base_return_b') {
+            completedDepths.add(s.depth);
+        }
+    }
+
+    const activeEnters = [];
+    for (let i = 0; i <= currentStepIndex; i++) {
+        if (steps[i].type === 'enter') activeEnters.push({ ...steps[i], index: i });
+    }
+
+    const reversed = [...activeEnters].reverse();
+    reversed.forEach((entry, displayIdx) => {
+        const frame = document.createElement('div');
+        frame.className = 'stack-frame';
+        const isDeepest = displayIdx === 0;
+        const isCompleted = completedDepths.has(entry.depth);
+        if (isCompleted) frame.classList.add('completed');
+        else if (isDeepest) frame.classList.add('active');
+
+        const depthColor = ['#00d4ff', '#38bdf8', '#818cf8', '#a78bfa', '#c084fc'][entry.depth % 5];
+        const chosen = depthChosen[entry.depth];
+        const linked = depthLinked[entry.depth];
+
+        let chosenHtml = '';
+        if (chosen) {
+            if (linked) {
+                chosenHtml = ` <span style="color:#10b981;font-size:0.75rem;">→选[${chosen.from}]=<b>${chosen.val}</b> ✓</span>`;
+            } else {
+                chosenHtml = ` <span style="color:#f59e0b;font-size:0.75rem;">→选[${chosen.from}]=<b>${chosen.val}</b> ⏳</span>`;
+            }
+        }
+
+        frame.innerHTML = `
+            <span class="depth-indicator" style="background:${depthColor};box-shadow:0 0 6px ${depthColor};"></span>
+            <span style="color:${depthColor}">depth=${entry.depth}</span>
+            &nbsp;merge(<span style="color:var(--node-a)">${entry.l1Curr ?? '∅'}</span>,
+            &nbsp;<span style="color:var(--node-b)">${entry.l2Curr ?? '∅'}</span>)${chosenHtml}
+            ${isCompleted ? ' <span style="color:#10b981">✓</span>' : ''}
+        `;
+        container.appendChild(frame);
+    });
+}
+
+function getMergedState(stepIndex) {
+    if (stepIndex < 0 || steps.length === 0) return { list: null, chosenIdx: -1, confirmedIndices: [] };
+
+    const currentStep = steps[stepIndex];
+    const depthInfo = {}; // depth -> { val, from, linked, resultList }
+
+    for (let i = 0; i <= stepIndex; i++) {
+        const s = steps[i];
+        if (s.type === 'choose_l1') { if (!depthInfo[s.depth]) depthInfo[s.depth] = {}; depthInfo[s.depth].val = s.chosenVal; depthInfo[s.depth].from = 'a'; depthInfo[s.depth].linked = false; }
+        if (s.type === 'choose_l2') { if (!depthInfo[s.depth]) depthInfo[s.depth] = {}; depthInfo[s.depth].val = s.chosenVal; depthInfo[s.depth].from = 'b'; depthInfo[s.depth].linked = false; }
+        if (s.type === 'link_l1' || s.type === 'link_l2') {
+            if (!depthInfo[s.depth]) depthInfo[s.depth] = {};
+            depthInfo[s.depth].linked = true;
+            if (s.fullResultList) depthInfo[s.depth].resultList = s.fullResultList;
+        }
+        if (s.type === 'return') {
+            if (!depthInfo[s.depth]) depthInfo[s.depth] = {};
+            depthInfo[s.depth].linked = true;
+            if (s.returnList) depthInfo[s.depth].resultList = s.returnList;
+        }
+        if (s.type === 'base_return_a' || s.type === 'base_return_b') {
+            depthInfo[s.depth] = { linked: true, resultList: s.returnList || [] };
+        }
+    }
+
+    // If depth 0 complete, show full confirmed result
+    if (depthInfo[0] && depthInfo[0].resultList) {
+        const r = depthInfo[0].resultList;
+        return { list: r, chosenIdx: -1, confirmedIndices: r.map((_, i) => i) };
+    }
+
+    // Build display from deepest (right) to shallowest (left)
+    const depths = Object.keys(depthInfo).map(Number).sort((a, b) => b - a);
+
+    // Find the shallowest depth that has a complete result (includes all deeper results)
+    let shallowestCompleted = Infinity;
+    let bestResult = null;
+    for (const d of depths) {
+        if (depthInfo[d] && depthInfo[d].resultList) {
+            if (d < shallowestCompleted) {
+                shallowestCompleted = d;
+                bestResult = depthInfo[d].resultList;
+            }
+        }
+    }
+
+    // Pending nodes: depths shallower than shallowestCompleted that have chosen vals
+    const pendingVals = [];
+    for (const d of depths) {
+        if (d < shallowestCompleted && depthInfo[d] && depthInfo[d].val !== undefined) {
+            pendingVals.push({ val: depthInfo[d].val, depth: d });
+        }
+    }
+    pendingVals.reverse(); // shallowest first
+
+    const displayList = [];
+    for (const pv of pendingVals) displayList.push(pv.val);
+    if (bestResult) for (const v of bestResult) displayList.push(v);
+
+    // confirmedIndices: all completed values (those from bestResult)
+    const confirmedIndices = [];
+    if (bestResult) {
+        for (let i = pendingVals.length; i < displayList.length; i++) {
+            confirmedIndices.push(i);
+        }
+    }
+
+    // chosenIdx: only highlight if current step is a "choose" action
+    let chosenIdx = -1;
+    if (currentStep.type === 'choose_l1' || currentStep.type === 'choose_l2') {
+        const curDepth = currentStep.depth;
+        for (let i = 0; i < pendingVals.length; i++) {
+            if (pendingVals[i].depth === curDepth) {
+                chosenIdx = i;
+                break;
+            }
+        }
+        if (chosenIdx < 0 && pendingVals.length > 0) chosenIdx = pendingVals.length - 1;
+    }
+
+    return { list: displayList.length > 0 ? displayList : null, chosenIdx, confirmedIndices };
+}
+
+function renderAll() {
+    if (currentStepIndex < 0) {
+        renderList('listADisplay', listA, -1, [], 'a', listToArray(listA));
+        renderList('listBDisplay', listB, -1, [], 'b', listToArray(listB));
+        renderList('listMergedDisplay', null, -1, [], 'merged');
+        renderCallStack();
+        return;
+    }
+
+    const step = steps[currentStepIndex];
+    const mergedState = getMergedState(currentStepIndex);
+
+    let highlightA = -1;
+    let highlightB = -1;
+    let comparedA = [];
+    let comparedB = [];
+
+    if (step.type === 'compare' || step.type === 'choose_l1' || step.type === 'choose_l2') {
+        if (step.l1Remaining && step.l1Remaining.length > 0) highlightA = 0;
+        if (step.l2Remaining && step.l2Remaining.length > 0) highlightB = 0;
+        if (step.type === 'compare') {
+            comparedA = [0];
+            comparedB = [0];
+        }
+    }
+
+    renderList('listADisplay', listA, highlightA, comparedA, 'a',
+        step.l1Remaining !== undefined ? step.l1Remaining : listToArray(listA));
+    renderList('listBDisplay', listB, highlightB, comparedB, 'b',
+        step.l2Remaining !== undefined ? step.l2Remaining : listToArray(listB));
+
+    // Progressive merged list
+    const mergedHead = mergedState.list ? arrayToList(mergedState.list) : null;
+    renderList('listMergedDisplay', mergedHead, -1, [], 'merged',
+        undefined, mergedState.chosenIdx, mergedState.confirmedIndices);
+
+    renderCallStack();
+    updateDesc(step.description || '');
+}
+
+function updateDesc(text, color) {
+    const el = document.getElementById('descText');
+    el.innerHTML = text;
+    el.style.color = color || '';
+}
+
+function updateStepCounter() {
+    const el = document.getElementById('stepCounter');
+    if (steps.length === 0) {
+        el.textContent = '暂无步骤';
+    } else if (currentStepIndex < 0) {
+        el.textContent = `步骤 0 / ${steps.length}（准备就绪）`;
+    } else {
+        el.textContent = `步骤 ${currentStepIndex + 1} / ${steps.length}`;
+    }
+}
+
+// ==================== Animation Control ====================
+function goToStep(index) {
+    if (steps.length === 0) return;
+    currentStepIndex = Math.max(-1, Math.min(index, steps.length - 1));
+    renderAll();
+    updateStepCounter();
+}
+
+function stepForward() {
+    if (steps.length === 0) return;
+    if (currentStepIndex < steps.length - 1) {
+        goToStep(currentStepIndex + 1);
+    }
+    updatePlayButtons();
+}
+
+function stepBackward() {
+    if (currentStepIndex >= 0) {
+        goToStep(currentStepIndex - 1);
+    } else {
+        // already at -1
+    }
+    updatePlayButtons();
+}
+
+function startAnimation() {
+    if (steps.length === 0) {
+        updateDesc('⚠️ 请先"应用修改"生成动画步骤', '#f59e0b');
+        return;
+    }
+    if (currentStepIndex >= steps.length - 1) {
+        // Restart from beginning
+        goToStep(-1);
+    }
+    isPlaying = true;
+    updatePlayButtons();
+    scheduleNext();
+}
+
+function stopAnimation() {
+    isPlaying = false;
+    if (animationTimer) {
+        clearTimeout(animationTimer);
+        animationTimer = null;
+    }
+    updatePlayButtons();
+}
+
+function scheduleNext() {
+    if (!isPlaying) return;
+    if (currentStepIndex >= steps.length - 1) {
+        stopAnimation();
+        updateDesc('✅ 动画完成！合并结果如上所示', '#10b981');
+        return;
+    }
+    animationTimer = setTimeout(() => {
+        stepForward();
+        if (currentStepIndex >= steps.length - 1) {
+            stopAnimation();
+            updateDesc('✅ 动画完成！合并结果如上所示', '#10b981');
+            updatePlayButtons();
+        } else {
+            scheduleNext();
+        }
+    }, getDelay());
+}
+
+function updatePlayButtons() {
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    btnStart.disabled = isPlaying;
+    btnPause.disabled = !isPlaying;
+}
+
+function resetAll() {
+    stopAnimation();
+    goToStep(-1);
+    updateDesc('');
+    updatePlayButtons();
+    document.getElementById('callStack').innerHTML = '<div style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px 0;">等待动画开始...</div>';
+    document.getElementById('stepCounter').textContent = steps.length > 0 ? `步骤 0 / ${steps.length}（准备就绪）` : '暂无步骤';
+}
+
+// ==================== Source Code Display ====================
+function renderSourceCode() {
+    const lines = [
+        `function <span class="fn">mergeTwoLists</span>(<span class="var">l1</span>, <span class="var">l2</span>) {`,
+        `    <span class="comment">// 递归终止条件：其中一个链表为空</span>`,
+        `    <span class="kw">if</span> (<span class="var">l1</span> === <span class="kw">null</span>) <span class="kw">return</span> <span class="var">l2</span>;`,
+        `    <span class="kw">if</span> (<span class="var">l2</span> === <span class="kw">null</span>) <span class="kw">return</span> <span class="var">l1</span>;`,
+        ``,
+        `    <span class="comment">// 比较两个头节点的值</span>`,
+        `    <span class="kw">if</span> (<span class="var">l1</span>.<span class="var">val</span> <span class="op"><=</span> <span class="var">l2</span>.<span class="var">val</span>) {`,
+        `        <span class="comment">// l1 较小，l1 作为当前头节点</span>`,
+        `        <span class="var">l1</span>.<span class="var">next</span> = <span class="fn">mergeTwoLists</span>(<span class="var">l1</span>.<span class="var">next</span>, <span class="var">l2</span>);`,
+        `        <span class="kw">return</span> <span class="var">l1</span>;`,
+        `    } <span class="kw">else</span> {`,
+        `        <span class="comment">// l2 较小，l2 作为当前头节点</span>`,
+        `        <span class="var">l2</span>.<span class="var">next</span> = <span class="fn">mergeTwoLists</span>(<span class="var">l1</span>, <span class="var">l2</span>.<span class="var">next</span>);`,
+        `        <span class="kw">return</span> <span class="var">l2</span>;`,
+        `    }`,
+        `}`,
+        ``,
+        `<span class="comment">// 时间复杂度: O(m + n)  |  空间复杂度: O(m + n)</span>`,
+        `<span class="comment">// 其中 m, n 分别为两个链表的长度</span>`,
+    ];
+    document.getElementById('sourceCode').innerHTML = lines.join('\n');
+}
+
+// ==================== Event Bindings ====================
+document.getElementById('btnApply').addEventListener('click', () => {
+    applyLists();
+    updatePlayButtons();
+});
+
+document.getElementById('btnStart').addEventListener('click', startAnimation);
+document.getElementById('btnPause').addEventListener('click', stopAnimation);
+document.getElementById('btnStep').addEventListener('click', stepForward);
+document.getElementById('btnStepBack').addEventListener('click', stepBackward);
+document.getElementById('btnReset').addEventListener('click', resetAll);
+
+document.getElementById('speedSlider').addEventListener('input', (e) => {
+    speed = parseInt(e.target.value, 10);
+    // If playing, restart the timer with new speed
+    if (isPlaying) {
+        if (animationTimer) clearTimeout(animationTimer);
+        scheduleNext();
+    }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return; // don't capture input typing
+    switch (e.key) {
+        case ' ':
+            e.preventDefault();
+            if (isPlaying) stopAnimation();
+            else startAnimation();
+            break;
+        case 'ArrowRight':
+            e.preventDefault();
+            stopAnimation();
+            stepForward();
+            break;
+        case 'ArrowLeft':
+            e.preventDefault();
+            stopAnimation();
+            stepBackward();
+            break;
+        case 'r':
+        case 'R':
+            if (!e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                resetAll();
+            }
+            break;
+    }
+});
+
+// ==================== Init ====================
+function init() {
+    renderSourceCode();
+    applyLists();
+    updatePlayButtons();
+}
+init();
+</script>
+</body>
+</html>

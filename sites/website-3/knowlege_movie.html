@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据结构动态演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --accent-color: #f72585;
+            --background-color: #f8f9fa;
+            --card-background: #ffffff;
+            --text-color: #212529;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --success-color: #4cc9f0;
+            --warning-color: #f72585;
+            --error-color: #ef476f;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 3rem 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(67, 97, 238, 0.3);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--card-background);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .nav-tab:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+        
+        .nav-tab.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .content-section {
+            background-color: var(--card-background);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .content-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            font-size: 1.75rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 0.5rem;
+        }
+        
+        .content-section h3 {
+            color: var(--secondary-color);
+            margin: 1.5rem 0 1rem;
+            font-size: 1.25rem;
+        }
+        
+        .description {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background-color: rgba(67, 97, 238, 0.05);
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .visualization {
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background-color: #f8f9fa;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a0ca3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: var(--card-background);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #4361ee;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #d90429;
+            transform: translateY(-2px);
+        }
+        
+        /* 数组可视化 */
+        .array-container {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .array-item {
+            width: 60px;
+            height: 60px;
+            background-color: var(--card-background);
+            border: 2px solid var(--border-color);
+            border-radius: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .array-item.index {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        
+        .array-item.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            border-color: var(--primary-color);
+            transform: scale(1.1);
+        }
+        
+        /* 链表可视化 */
+        .linked-list {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .node {
+            width: 80px;
+            height: 60px;
+            background-color: var(--card-background);
+            border: 2px solid var(--primary-color);
+            border-radius: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            position: relative;
+        }
+        
+        .node.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .arrow {
+            width: 20px;
+            height: 2px;
+            background-color: var(--primary-color);
+            align-self: center;
+            position: relative;
+        }
+        
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid var(--primary-color);
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+        }
+        
+        /* 栈和队列可视化 */
+        .stack-queue-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .stack-queue {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stack-queue-item {
+            width: 80px;
+            height: 60px;
+            background-color: var(--card-background);
+            border: 2px solid var(--primary-color);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .stack-queue-item.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            transform: scale(1.1);
+        }
+        
+        /* 哈希表可视化 */
+        .hash-table {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .hash-bucket {
+            border: 2px solid var(--primary-color);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            min-height: 100px;
+        }
+        
+        .hash-bucket h4 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .hash-item {
+            padding: 0.5rem;
+            background-color: var(--card-background);
+            border: 1px solid var(--border-color);
+            border-radius: 0.25rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+        }
+        
+        /* 树可视化 */
+        .tree-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background-color: rgba(67, 97, 238, 0.05);
+            border-radius: 0.5rem;
+        }
+        
+        .tree {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .tree-node {
+            width: 50px;
+            height: 50px;
+            background-color: var(--card-background);
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tree-node.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            border-color: var(--accent-color);
+            transform: scale(1.15);
+            box-shadow: 0 4px 8px rgba(247, 37, 133, 0.3);
+        }
+        
+        .tree-level {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        
+        .tree-edge {
+            position: absolute;
+            background-color: var(--primary-color);
+            z-index: 0;
+        }
+        
+        .tree-edge-horizontal {
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .tree-edge-diagonal {
+            width: 2px;
+            transform-origin: top center;
+        }
+        
+        /* 堆可视化 */
+        .heap-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .heap-level {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .heap-node {
+            width: 60px;
+            height: 60px;
+            background-color: var(--card-background);
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .heap-node.highlight {
+            background-color: rgba(67, 97, 238, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .code-block {
+            background-color: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+        
+        .steps-container {
+            background-color: #f8f9fa;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+        
+        .step {
+            padding: 1rem;
+            background-color: var(--card-background);
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        
+        .step:hover {
+            transform: translateX(5px);
+        }
+        
+        .step.current {
+            border-left-color: var(--success-color);
+            background-color: rgba(76, 201, 240, 0.1);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .input-group label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .input-group input {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            header {
+                padding: 2rem 1rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .content-section {
+                padding: 1.5rem;
+            }
+            
+            .nav-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .nav-tab {
+                width: 100%;
+                text-align: center;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .array-item,
+            .node,
+            .stack-queue-item,
+            .tree-node,
+            .heap-node {
+                width: 40px;
+                height: 40px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>数据结构动态演示</h1>
+            <p class="subtitle">通过可视化和动画理解数据结构的原理与操作</p>
+        </header>
+        
+        <div class="nav-tabs">
+            <div class="nav-tab active" data-structure="array">数组与内存模型</div>
+            <div class="nav-tab" data-structure="linked-list">链表</div>
+            <div class="nav-tab" data-structure="stack-queue">栈与队列</div>
+            <div class="nav-tab" data-structure="hash-table">哈希表</div>
+            <div class="nav-tab" data-structure="string">字符串</div>
+            <div class="nav-tab" data-structure="tree">树</div>
+            <div class="nav-tab" data-structure="heap">堆与优先队列</div>
+        </div>
+        
+        <!-- 数组与内存模型 -->
+        <div class="content-section" id="array-section">
+            <h2>数组与内存模型</h2>
+            
+            <div class="description">
+                <h3>数组的基本概念</h3>
+                <p>数组是一种线性数据结构，它使用连续的内存空间来存储相同类型的元素。数组的每个元素都有一个唯一的索引，通过索引可以快速访问元素。</p>
+                <p>数组的特点：</p>
+                <ul>
+                    <li>随机访问：通过索引可以在O(1)时间内访问任何元素</li>
+                    <li>连续存储：元素在内存中是连续存储的</li>
+                    <li>固定大小：数组的大小在创建时确定，无法动态调整</li>
+                </ul>
+            </div>
+            
+            <div class="input-group">
+                <label for="array-size">数组大小：</label>
+                <input type="number" id="array-size" value="5" min="1" max="10">
+                <button class="btn btn-primary" onclick="initArray()">初始化数组</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>数组可视化</h3>
+                <div class="array-container" id="array-container"></div>
+                
+                <div class="input-group">
+                    <label for="array-index">索引：</label>
+                    <input type="number" id="array-index" value="0" min="0" max="4">
+                    <label for="array-value">值：</label>
+                    <input type="number" id="array-value" value="10">
+                    <button class="btn btn-success" onclick="updateArray()">更新元素</button>
+                    <button class="btn btn-warning" onclick="highlightArrayIndex()">高亮索引</button>
+                </div>
+            </div>
+            
+            <div class="code-block">
+                <h3>数组操作代码示例 (C语言)</h3>
+                <pre>// 数组初始化
+int arr[5];
+
+// 初始化数组元素
+for (int i = 0; i < 5; i++) {
+    arr[i] = 0;
+}
+
+// 访问元素
+int value = arr[2];
+
+// 修改元素
+arr[3] = 20;
+
+// 遍历数组
+for (int i = 0; i < 5; i++) {
+    printf("%d\n", arr[i]);
+}</pre>
+            </div>
+        </div>
+        
+        <!-- 链表 -->
+        <div class="content-section" id="linked-list-section" style="display: none;">
+            <h2>链表</h2>
+            
+            <div class="description">
+                <h3>链表的基本概念</h3>
+                <p>链表是一种线性数据结构，它由一系列节点组成，每个节点包含数据和指向下一个节点的指针。链表的元素在内存中不是连续存储的，而是通过指针连接。</p>
+                <p>链表的特点：</p>
+                <ul>
+                    <li>动态大小：可以根据需要动态添加或删除元素</li>
+                    <li>插入和删除操作高效：不需要移动其他元素</li>
+                    <li>访问元素需要遍历：时间复杂度为O(n)</li>
+                </ul>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="initLinkedList()">初始化链表</button>
+                <button class="btn btn-success" onclick="addLinkedListNode()">添加节点</button>
+                <button class="btn btn-warning" onclick="deleteLinkedListNode()">删除节点</button>
+                <button class="btn btn-secondary" onclick="traverseLinkedList()">遍历链表</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>链表可视化</h3>
+                <div class="linked-list" id="linked-list"></div>
+            </div>
+            
+            <div class="code-block">
+                <h3>链表操作代码示例 (C语言)</h3>
+                <pre>// 链表节点定义
+typedef struct ListNode {
+    int val;
+    struct ListNode *next;
+} ListNode;
+
+// 创建新节点
+ListNode* createNode(int val) {
+    ListNode* newNode = (ListNode*)malloc(sizeof(ListNode));
+    newNode->val = val;
+    newNode->next = NULL;
+    return newNode;
+}
+
+// 添加节点
+void addNode(ListNode* head, int val) {
+    ListNode* newNode = createNode(val);
+    ListNode* current = head;
+    while (current->next != NULL) {
+        current = current->next;
+    }
+    current->next = newNode;
+}
+
+// 删除节点
+void deleteNode(ListNode* head, int val) {
+    ListNode* current = head;
+    while (current->next != NULL) {
+        if (current->next->val == val) {
+            ListNode* temp = current->next;
+            current->next = current->next->next;
+            free(temp);
+            return;
+        }
+        current = current->next;
+    }
+}
+
+// 释放链表
+void freeList(ListNode* head) {
+    ListNode* current = head;
+    while (current != NULL) {
+        ListNode* temp = current;
+        current = current->next;
+        free(temp);
+    }
+}</pre>
+            </div>
+        </div>
+        
+        <!-- 栈与队列 -->
+        <div class="content-section" id="stack-queue-section" style="display: none;">
+            <h2>栈与队列</h2>
+            
+            <div class="description">
+                <h3>栈的基本概念</h3>
+                <p>栈是一种后进先出(LIFO)的数据结构，只允许在栈顶进行插入和删除操作。</p>
+                <p>栈的特点：</p>
+                <ul>
+                    <li>后进先出：最后插入的元素最先被删除</li>
+                    <li>操作受限：只能在栈顶进行操作</li>
+                    <li>应用场景：函数调用栈、表达式求值、括号匹配等</li>
+                </ul>
+                
+                <h3>队列的基本概念</h3>
+                <p>队列是一种先进先出(FIFO)的数据结构，只允许在队尾插入元素，在队头删除元素。</p>
+                <p>队列的特点：</p>
+                <ul>
+                    <li>先进先出：最先插入的元素最先被删除</li>
+                    <li>操作受限：只能在队尾插入，队头删除</li>
+                    <li>应用场景：任务调度、消息队列、广度优先搜索等</li>
+                </ul>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="initStack()">初始化栈</button>
+                <button class="btn btn-success" onclick="pushStack()">入栈</button>
+                <button class="btn btn-warning" onclick="popStack()">出栈</button>
+                <button class="btn btn-secondary" onclick="peekStack()">查看栈顶</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>栈可视化</h3>
+                <div class="stack-queue-container">
+                    <div class="stack-queue" id="stack"></div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="initQueue()">初始化队列</button>
+                <button class="btn btn-success" onclick="enqueue()">入队</button>
+                <button class="btn btn-warning" onclick="dequeue()">出队</button>
+                <button class="btn btn-secondary" onclick="peekQueue()">查看队头</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>队列可视化</h3>
+                <div class="stack-queue-container">
+                    <div class="stack-queue" id="queue"></div>
+                </div>
+            </div>
+            
+            <div class="code-block">
+                <h3>栈和队列操作代码示例 (C语言)</h3>
+                <pre>// 栈的实现 (使用数组)
+#define MAX_SIZE 100
+
+typedef struct Stack {
+    int data[MAX_SIZE];
+    int top;
+} Stack;
+
+// 初始化栈
+void initStack(Stack* stack) {
+    stack->top = -1;
+}
+
+// 入栈
+int push(Stack* stack, int value) {
+    if (stack->top >= MAX_SIZE - 1) {
+        return 0; // 栈满
+    }
+    stack->data[++stack->top] = value;
+    return 1;
+}
+
+// 出栈
+int pop(Stack* stack, int* value) {
+    if (stack->top == -1) {
+        return 0; // 栈空
+    }
+    *value = stack->data[stack->top--];
+    return 1;
+}
+
+// 查看栈顶
+int peekStack(Stack* stack, int* value) {
+    if (stack->top == -1) {
+        return 0; // 栈空
+    }
+    *value = stack->data[stack->top];
+    return 1;
+}
+
+// 队列的实现 (使用数组)
+typedef struct Queue {
+    int data[MAX_SIZE];
+    int front;
+    int rear;
+} Queue;
+
+// 初始化队列
+void initQueue(Queue* queue) {
+    queue->front = 0;
+    queue->rear = 0;
+}
+
+// 入队
+int enqueue(Queue* queue, int value) {
+    if ((queue->rear + 1) % MAX_SIZE == queue->front) {
+        return 0; // 队列满
+    }
+    queue->data[queue->rear] = value;
+    queue->rear = (queue->rear + 1) % MAX_SIZE;
+    return 1;
+}
+
+// 出队
+int dequeue(Queue* queue, int* value) {
+    if (queue->front == queue->rear) {
+        return 0; // 队列空
+    }
+    *value = queue->data[queue->front];
+    queue->front = (queue->front + 1) % MAX_SIZE;
+    return 1;
+}
+
+// 查看队头
+int peekQueue(Queue* queue, int* value) {
+    if (queue->front == queue->rear) {
+        return 0; // 队列空
+    }
+    *value = queue->data[queue->front];
+    return 1;
+}</pre>
+            </div>
+        </div>
+        
+        <!-- 哈希表 -->
+        <div class="content-section" id="hash-table-section" style="display: none;">
+            <h2>哈希表</h2>
+            
+            <div class="description">
+                <h3>哈希表的基本概念</h3>
+                <p>哈希表是一种通过哈希函数将键映射到值的数据结构，它可以在O(1)时间复杂度内进行查找、插入和删除操作。</p>
+                <p>哈希表的特点：</p>
+                <ul>
+                    <li>高效查找：平均时间复杂度为O(1)</li>
+                    <li>哈希函数：将键转换为索引</li>
+                    <li>冲突处理：解决不同键映射到相同索引的情况</li>
+                </ul>
+            </div>
+            
+            <div class="input-group">
+                <label for="hash-key">键：</label>
+                <input type="text" id="hash-key" value="apple">
+                <label for="hash-value">值：</label>
+                <input type="text" id="hash-value" value="100">
+                <button class="btn btn-success" onclick="addHashItem()">添加元素</button>
+                <button class="btn btn-warning" onclick="removeHashItem()">删除元素</button>
+                <button class="btn btn-secondary" onclick="searchHashItem()">查找元素</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>哈希表可视化</h3>
+                <div class="hash-table" id="hash-table"></div>
+            </div>
+            
+            <div class="code-block">
+                <h3>哈希表操作代码示例 (C语言)</h3>
+                <pre>// 哈希表节点定义
+typedef struct HashNode {
+    char* key;
+    int value;
+    struct HashNode* next;
+} HashNode;
+
+// 哈希表定义
+typedef struct HashMap {
+    HashNode** buckets;
+    int size;
+} HashMap;
+
+// 哈希函数
+unsigned int hashFunction(const char* key, int size) {
+    unsigned int hash = 0;
+    while (*key) {
+        hash = (hash << 5) - hash + *key;
+        key++;
+    }
+    return hash % size;
+}
+
+// 初始化哈希表
+HashMap* initHashMap(int size) {
+    HashMap* map = (HashMap*)malloc(sizeof(HashMap));
+    map->size = size;
+    map->buckets = (HashNode**)calloc(size, sizeof(HashNode*));
+    return map;
+}
+
+// 添加元素
+void put(HashMap* map, const char* key, int value) {
+    unsigned int index = hashFunction(key, map->size);
+    HashNode* node = map->buckets[index];
+    
+    // 检查是否已存在
+    while (node != NULL) {
+        if (strcmp(node->key, key) == 0) {
+            node->value = value;
+            return;
+        }
+        node = node->next;
+    }
+    
+    // 创建新节点
+    HashNode* newNode = (HashNode*)malloc(sizeof(HashNode));
+    newNode->key = strdup(key);
+    newNode->value = value;
+    newNode->next = map->buckets[index];
+    map->buckets[index] = newNode;
+}
+
+// 查找元素
+int get(HashMap* map, const char* key, int* value) {
+    unsigned int index = hashFunction(key, map->size);
+    HashNode* node = map->buckets[index];
+    
+    while (node != NULL) {
+        if (strcmp(node->key, key) == 0) {
+            *value = node->value;
+            return 1;
+        }
+        node = node->next;
+    }
+    return 0;
+}
+
+// 删除元素
+int removeKey(HashMap* map, const char* key) {
+    unsigned int index = hashFunction(key, map->size);
+    HashNode* node = map->buckets[index];
+    HashNode* prev = NULL;
+    
+    while (node != NULL) {
+        if (strcmp(node->key, key) == 0) {
+            if (prev == NULL) {
+                map->buckets[index] = node->next;
+            } else {
+                prev->next = node->next;
+            }
+            free(node->key);
+            free(node);
+            return 1;
+        }
+        prev = node;
+        node = node->next;
+    }
+    return 0;
+}
+
+// 遍历哈希表
+void traverseHashMap(HashMap* map) {
+    for (int i = 0; i < map->size; i++) {
+        HashNode* node = map->buckets[i];
+        while (node != NULL) {
+            printf("%s: %d\n", node->key, node->value);
+            node = node->next;
+        }
+    }
+}
+
+// 释放哈希表
+void freeHashMap(HashMap* map) {
+    for (int i = 0; i < map->size; i++) {
+        HashNode* node = map->buckets[i];
+        while (node != NULL) {
+            HashNode* temp = node;
+            node = node->next;
+            free(temp->key);
+            free(temp);
+        }
+    }
+    free(map->buckets);
+    free(map);
+}</pre>
+            </div>
+        </div>
+        
+        <!-- 字符串 -->
+        <div class="content-section" id="string-section" style="display: none;">
+            <h2>字符串</h2>
+            
+            <div class="description">
+                <h3>字符串的基本概念</h3>
+                <p>字符串是由字符组成的序列，在Java等语言中，字符串是不可变的，即一旦创建就不能修改。</p>
+                <p>字符串的特点：</p>
+                <ul>
+                    <li>不可变性：字符串对象一旦创建就不能修改</li>
+                    <li>字符序列：由零个或多个字符组成</li>
+                    <li>常用操作：拼接、截取、查找、替换等</li>
+                </ul>
+            </div>
+            
+            <div class="input-group">
+                <label for="string-input">输入字符串：</label>
+                <input type="text" id="string-input" value="Hello, World!">
+                <button class="btn btn-primary" onclick="processString()">处理字符串</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>字符串操作</h3>
+                <div class="steps-container" id="string-steps"></div>
+            </div>
+            
+            <div class="code-block">
+                <h3>字符串操作代码示例 (C语言)</h3>
+                <pre>// 字符串创建
+char str[] = "Hello, World!";
+
+// 字符串长度
+int length = strlen(str);
+
+// 字符串拼接
+char newStr[100];
+strcpy(newStr, str);
+strcat(newStr, " Welcome");
+
+// 字符串截取
+char substring[10];
+strncpy(substring, str + 7, 5);
+substring[5] = '\0'; // 手动添加结束符
+
+// 字符串查找
+char* index = strstr(str, "World");
+int position = index - str;
+
+// 字符串替换
+char replacedStr[100];
+strcpy(replacedStr, str);
+char* target = strstr(replacedStr, "World");
+if (target != NULL) {
+    memmove(target + 4, target + 5, strlen(target + 5) + 1);
+    strncpy(target, "Java", 4);
+}
+
+// 字符串分割
+char parts[10][100];
+int partCount = 0;
+char* token = strtok(str, ", ");
+while (token != NULL) {
+    strcpy(parts[partCount], token);
+    partCount++;
+    token = strtok(NULL, ", ");
+}
+
+// 输出结果
+printf("原始字符串: %s\n", str);
+printf("字符串长度: %d\n", length);
+printf("拼接后: %s\n", newStr);
+printf("截取部分: %s\n", substring);
+printf("查找位置: %d\n", position);
+printf("替换后: %s\n", replacedStr);
+printf("分割结果: ");
+for (int i = 0; i < partCount; i++) {
+    printf("%s ", parts[i]);
+}
+printf("\n");
+</pre>
+            </div>
+        </div>
+        
+        <!-- 树 -->
+        <div class="content-section" id="tree-section" style="display: none;">
+            <h2>树</h2>
+            
+            <div class="description">
+                <h3>树的基本概念</h3>
+                <p>树是一种非线性数据结构，它由节点组成，每个节点可以有零个或多个子节点。树的顶部节点称为根节点，没有子节点的节点称为叶节点。</p>
+                <p>树的特点：</p>
+                <ul>
+                    <li>层次结构：节点之间有父子关系</li>
+                    <li>非线性：节点可以有多个子节点</li>
+                    <li>应用场景：二叉搜索树、堆、Trie树等</li>
+                </ul>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="initTree()">初始化二叉树</button>
+                <button class="btn btn-success" onclick="insertTreeNode()">插入节点</button>
+                <button class="btn btn-secondary" onclick="traverseTree()">遍历树</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>树可视化</h3>
+                <div class="tree-container" id="tree-container"></div>
+            </div>
+            
+            <div class="code-block">
+                <h3>二叉树操作代码示例 (C语言)</h3>
+                <pre>// 二叉树节点定义
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+// 创建新节点
+TreeNode* createNode(int val) {
+    TreeNode* newNode = (TreeNode*)malloc(sizeof(TreeNode));
+    newNode->val = val;
+    newNode->left = NULL;
+    newNode->right = NULL;
+    return newNode;
+}
+
+// 插入节点
+TreeNode* insert(TreeNode* root, int val) {
+    if (root == NULL) {
+        return createNode(val);
+    }
+    if (val < root->val) {
+        root->left = insert(root->left, val);
+    } else if (val > root->val) {
+        root->right = insert(root->right, val);
+    }
+    return root;
+}
+
+// 中序遍历
+void inorderTraversal(TreeNode* root) {
+    if (root != NULL) {
+        inorderTraversal(root->left);
+        printf("%d ", root->val);
+        inorderTraversal(root->right);
+    }
+}
+
+// 释放树内存
+void freeTree(TreeNode* root) {
+    if (root != NULL) {
+        freeTree(root->left);
+        freeTree(root->right);
+        free(root);
+    }
+}</pre>
+            </div>
+        </div>
+        
+        <!-- 堆与优先队列 -->
+        <div class="content-section" id="heap-section" style="display: none;">
+            <h2>堆与优先队列</h2>
+            
+            <div class="description">
+                <h3>堆的基本概念</h3>
+                <p>堆是一种特殊的完全二叉树，分为最大堆和最小堆。最大堆中每个节点的值都大于或等于其子节点的值，最小堆中每个节点的值都小于或等于其子节点的值。</p>
+                <p>堆的特点：</p>
+                <ul>
+                    <li>完全二叉树：除了最后一层，其他层的节点都满了</li>
+                    <li>堆序性：父节点的值与子节点的值有特定的大小关系</li>
+                    <li>应用场景：优先队列、堆排序、图算法等</li>
+                </ul>
+                
+                <h3>优先队列的基本概念</h3>
+                <p>优先队列是一种特殊的队列，它根据元素的优先级来决定出队顺序，优先级高的元素先出队。</p>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="initHeap()">初始化堆</button>
+                <button class="btn btn-success" onclick="insertHeap()">插入元素</button>
+                <button class="btn btn-warning" onclick="extractHeap()">提取堆顶</button>
+            </div>
+            
+            <div class="visualization">
+                <h3>堆可视化</h3>
+                <div class="heap-container" id="heap-container"></div>
+            </div>
+            
+            <div class="code-block">
+                <h3>堆和优先队列操作代码示例 (C语言)</h3>
+                <pre>// 堆的实现 (最小堆)
+#define MAX_HEAP_SIZE 100
+
+typedef struct Heap {
+    int data[MAX_HEAP_SIZE];
+    int size;
+} Heap;
+
+// 初始化堆
+void initHeap(Heap* heap) {
+    heap->size = 0;
+}
+
+// 向上调整
+void heapifyUp(Heap* heap, int index) {
+    int parent = (index - 1) / 2;
+    if (index > 0 && heap->data[index] < heap->data[parent]) {
+        int temp = heap->data[index];
+        heap->data[index] = heap->data[parent];
+        heap->data[parent] = temp;
+        heapifyUp(heap, parent);
+    }
+}
+
+// 向下调整
+void heapifyDown(Heap* heap, int index) {
+    int left = 2 * index + 1;
+    int right = 2 * index + 2;
+    int smallest = index;
+    
+    if (left < heap->size && heap->data[left] < heap->data[smallest]) {
+        smallest = left;
+    }
+    if (right < heap->size && heap->data[right] < heap->data[smallest]) {
+        smallest = right;
+    }
+    
+    if (smallest != index) {
+        int temp = heap->data[index];
+        heap->data[index] = heap->data[smallest];
+        heap->data[smallest] = temp;
+        heapifyDown(heap, smallest);
+    }
+}
+
+// 插入元素
+int insertHeap(Heap* heap, int value) {
+    if (heap->size >= MAX_HEAP_SIZE) {
+        return 0; // 堆已满
+    }
+    heap->data[heap->size] = value;
+    heapifyUp(heap, heap->size);
+    heap->size++;
+    return 1;
+}
+
+// 查看堆顶
+int peekHeap(Heap* heap, int* value) {
+    if (heap->size == 0) {
+        return 0; // 堆为空
+    }
+    *value = heap->data[0];
+    return 1;
+}
+
+// 提取堆顶
+int extractHeap(Heap* heap, int* value) {
+    if (heap->size == 0) {
+        return 0; // 堆为空
+    }
+    *value = heap->data[0];
+    heap->data[0] = heap->data[heap->size - 1];
+    heap->size--;
+    heapifyDown(heap, 0);
+    return 1;
+}
+
+// 最大堆的实现（类似，只需修改比较逻辑）
+void heapifyUpMax(Heap* heap, int index) {
+    int parent = (index - 1) / 2;
+    if (index > 0 && heap->data[index] > heap->data[parent]) {
+        int temp = heap->data[index];
+        heap->data[index] = heap->data[parent];
+        heap->data[parent] = temp;
+        heapifyUpMax(heap, parent);
+    }
+}
+
+void heapifyDownMax(Heap* heap, int index) {
+    int left = 2 * index + 1;
+    int right = 2 * index + 2;
+    int largest = index;
+    
+    if (left < heap->size && heap->data[left] > heap->data[largest]) {
+        largest = left;
+    }
+    if (right < heap->size && heap->data[right] > heap->data[largest]) {
+        largest = right;
+    }
+    
+    if (largest != index) {
+        int temp = heap->data[index];
+        heap->data[index] = heap->data[largest];
+        heap->data[largest] = temp;
+        heapifyDownMax(heap, largest);
+    }
+}
+
+int insertHeapMax(Heap* heap, int value) {
+    if (heap->size >= MAX_HEAP_SIZE) {
+        return 0;
+    }
+    heap->data[heap->size] = value;
+    heapifyUpMax(heap, heap->size);
+    heap->size++;
+    return 1;
+}
+</pre>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 当前选中的数据结构
+        let currentStructure = 'array';
+        
+        // 数组相关变量
+        let array = [];
+        let arraySize = 5;
+        
+        // 链表相关变量
+        let linkedList = [];
+        
+        // 栈和队列相关变量
+        let stack = [];
+        let queue = [];
+        
+        // 哈希表相关变量
+        let hashTable = new Array(8).fill(null).map(() => []);
+        
+        // 树相关变量
+        let tree = null;
+        
+        // 堆相关变量
+        let heap = [];
+        
+        // 切换数据结构
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 移除所有tab的active类
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                // 添加当前tab的active类
+                tab.classList.add('active');
+                // 更新当前数据结构
+                currentStructure = tab.dataset.structure;
+                // 隐藏所有内容区域
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.style.display = 'none';
+                });
+                // 显示当前数据结构的内容区域
+                document.getElementById(`${currentStructure}-section`).style.display = 'block';
+                // 初始化当前数据结构
+                initCurrentStructure();
+            });
+        });
+        
+        // 初始化当前数据结构
+        function initCurrentStructure() {
+            switch (currentStructure) {
+                case 'array':
+                    initArray();
+                    break;
+                case 'linked-list':
+                    initLinkedList();
+                    break;
+                case 'stack-queue':
+                    initStack();
+                    initQueue();
+                    break;
+                case 'hash-table':
+                    initHashTable();
+                    break;
+                case 'string':
+                    processString();
+                    break;
+                case 'tree':
+                    initTree();
+                    break;
+                case 'heap':
+                    initHeap();
+                    break;
+            }
+        }
+        
+        // 数组初始化
+        function initArray() {
+            arraySize = parseInt(document.getElementById('array-size').value);
+            array = Array.from({length: arraySize}, (_, i) => i * 10);
+            renderArray();
+        }
+        
+        // 渲染数组
+        function renderArray() {
+            const container = document.getElementById('array-container');
+            container.innerHTML = '';
+            
+            array.forEach((value, index) => {
+                const div = document.createElement('div');
+                div.className = 'array-item';
+                div.innerHTML = `${value}<div class="array-item index">${index}</div>`;
+                container.appendChild(div);
+            });
+        }
+        
+        // 更新数组元素
+        function updateArray() {
+            const index = parseInt(document.getElementById('array-index').value);
+            const value = parseInt(document.getElementById('array-value').value);
+            
+            if (index >= 0 && index < array.length) {
+                array[index] = value;
+                renderArray();
+            }
+        }
+        
+        // 高亮数组索引
+        function highlightArrayIndex() {
+            const index = parseInt(document.getElementById('array-index').value);
+            const items = document.querySelectorAll('.array-item');
+            
+            items.forEach((item, i) => {
+                if (i === index) {
+                    item.classList.add('highlight');
+                } else {
+                    item.classList.remove('highlight');
+                }
+            });
+        }
+        
+        // 链表初始化
+        function initLinkedList() {
+            linkedList = [10, 20, 30, 40, 50];
+            renderLinkedList();
+        }
+        
+        // 渲染链表
+        function renderLinkedList() {
+            const container = document.getElementById('linked-list');
+            container.innerHTML = '';
+            
+            linkedList.forEach((value, index) => {
+                const node = document.createElement('div');
+                node.className = 'node';
+                node.textContent = value;
+                container.appendChild(node);
+                
+                if (index < linkedList.length - 1) {
+                    const arrow = document.createElement('div');
+                    arrow.className = 'arrow';
+                    container.appendChild(arrow);
+                }
+            });
+        }
+        
+        // 添加链表节点
+        function addLinkedListNode() {
+            const value = Math.floor(Math.random() * 100);
+            linkedList.push(value);
+            renderLinkedList();
+        }
+        
+        // 删除链表节点
+        function deleteLinkedListNode() {
+            if (linkedList.length > 0) {
+                linkedList.pop();
+                renderLinkedList();
+            }
+        }
+        
+        // 遍历链表
+        function traverseLinkedList() {
+            const nodes = document.querySelectorAll('.node');
+            let index = 0;
+            
+            const interval = setInterval(() => {
+                if (index < nodes.length) {
+                    nodes.forEach((node, i) => {
+                        if (i === index) {
+                            node.classList.add('highlight');
+                        } else {
+                            node.classList.remove('highlight');
+                        }
+                    });
+                    index++;
+                } else {
+                    clearInterval(interval);
+                    nodes.forEach(node => node.classList.remove('highlight'));
+                }
+            }, 500);
+        }
+        
+        // 栈初始化
+        function initStack() {
+            stack = [];
+            renderStack();
+        }
+        
+        // 渲染栈
+        function renderStack() {
+            const container = document.getElementById('stack');
+            container.innerHTML = '';
+            
+            stack.forEach(value => {
+                const item = document.createElement('div');
+                item.className = 'stack-queue-item';
+                item.textContent = value;
+                container.appendChild(item);
+            });
+        }
+        
+        // 入栈
+        function pushStack() {
+            const value = Math.floor(Math.random() * 100);
+            stack.push(value);
+            renderStack();
+        }
+        
+        // 出栈
+        function popStack() {
+            if (stack.length > 0) {
+                stack.pop();
+                renderStack();
+            }
+        }
+        
+        // 查看栈顶
+        function peekStack() {
+            if (stack.length > 0) {
+                const items = document.querySelectorAll('.stack-queue-item');
+                items[items.length - 1].classList.add('highlight');
+                setTimeout(() => {
+                    items[items.length - 1].classList.remove('highlight');
+                }, 1000);
+            }
+        }
+        
+        // 队列初始化
+        function initQueue() {
+            queue = [];
+            renderQueue();
+        }
+        
+        // 渲染队列
+        function renderQueue() {
+            const container = document.getElementById('queue');
+            container.innerHTML = '';
+            
+            queue.forEach(value => {
+                const item = document.createElement('div');
+                item.className = 'stack-queue-item';
+                item.textContent = value;
+                container.appendChild(item);
+            });
+        }
+        
+        // 入队
+        function enqueue() {
+            const value = Math.floor(Math.random() * 100);
+            queue.unshift(value);
+            renderQueue();
+        }
+        
+        // 出队
+        function dequeue() {
+            if (queue.length > 0) {
+                queue.pop();
+                renderQueue();
+            }
+        }
+        
+        // 查看队头
+        function peekQueue() {
+            if (queue.length > 0) {
+                const items = document.querySelectorAll('.stack-queue-item');
+                items[items.length - 1].classList.add('highlight');
+                setTimeout(() => {
+                    items[items.length - 1].classList.remove('highlight');
+                }, 1000);
+            }
+        }
+        
+        // 哈希表初始化
+        function initHashTable() {
+            hashTable = new Array(8).fill(null).map(() => []);
+            renderHashTable();
+        }
+        
+        // 渲染哈希表
+        function renderHashTable() {
+            const container = document.getElementById('hash-table');
+            container.innerHTML = '';
+            
+            hashTable.forEach((bucket, index) => {
+                const bucketDiv = document.createElement('div');
+                bucketDiv.className = 'hash-bucket';
+                bucketDiv.innerHTML = `<h4>桶 ${index}</h4>`;
+                
+                bucket.forEach((item, i) => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'hash-item';
+                    itemDiv.textContent = `${item.key}: ${item.value}`;
+                    bucketDiv.appendChild(itemDiv);
+                });
+                
+                container.appendChild(bucketDiv);
+            });
+        }
+        
+        // 添加哈希表元素
+        function addHashItem() {
+            const key = document.getElementById('hash-key').value;
+            const value = document.getElementById('hash-value').value;
+            
+            const hash = hashFunction(key);
+            const bucket = hashTable[hash];
+            
+            // 检查是否已存在
+            const existingIndex = bucket.findIndex(item => item.key === key);
+            if (existingIndex !== -1) {
+                bucket[existingIndex].value = value;
+            } else {
+                bucket.push({ key, value });
+            }
+            
+            renderHashTable();
+        }
+        
+        // 删除哈希表元素
+        function removeHashItem() {
+            const key = document.getElementById('hash-key').value;
+            const hash = hashFunction(key);
+            const bucket = hashTable[hash];
+            
+            const existingIndex = bucket.findIndex(item => item.key === key);
+            if (existingIndex !== -1) {
+                bucket.splice(existingIndex, 1);
+            }
+            
+            renderHashTable();
+        }
+        
+        // 查找哈希表元素
+        function searchHashItem() {
+            const key = document.getElementById('hash-key').value;
+            const hash = hashFunction(key);
+            const bucket = hashTable[hash];
+            
+            const existingIndex = bucket.findIndex(item => item.key === key);
+            if (existingIndex !== -1) {
+                alert(`找到元素: ${key}: ${bucket[existingIndex].value}`);
+            } else {
+                alert('未找到元素');
+            }
+        }
+        
+        // 哈希函数
+        function hashFunction(key) {
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) {
+                hash = (hash << 5) - hash + key.charCodeAt(i);
+                hash = hash & hash;
+            }
+            return Math.abs(hash) % hashTable.length;
+        }
+        
+        // 处理字符串
+        function processString() {
+            const str = document.getElementById('string-input').value;
+            const stepsContainer = document.getElementById('string-steps');
+            stepsContainer.innerHTML = '';
+            
+            const steps = [
+                `原始字符串: "${str}"`,
+                `字符串长度: ${str.length}`,
+                `第一个字符: "${str[0]}"`,
+                `最后一个字符: "${str[str.length - 1]}"`,
+                `大写转换: "${str.toUpperCase()}"`,
+                `小写转换: "${str.toLowerCase()}"`,
+                `是否包含"World": ${str.includes('World')}`
+            ];
+            
+            steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                stepDiv.innerHTML = `<strong>步骤 ${index + 1}：</strong>${step}`;
+                stepsContainer.appendChild(stepDiv);
+            });
+        }
+        
+        // 树初始化
+        function initTree() {
+            // 创建一个简单的二叉树
+            tree = {
+                val: 50,
+                left: {
+                    val: 30,
+                    left: {
+                        val: 20,
+                        left: null,
+                        right: null
+                    },
+                    right: {
+                        val: 40,
+                        left: null,
+                        right: null
+                    }
+                },
+                right: {
+                    val: 70,
+                    left: {
+                        val: 60,
+                        left: null,
+                        right: null
+                    },
+                    right: {
+                        val: 80,
+                        left: null,
+                        right: null
+                    }
+                }
+            };
+            renderTree();
+        }
+        
+        // 渲染树
+        function renderTree() {
+            const container = document.getElementById('tree-container');
+            container.innerHTML = '';
+            
+            function renderTreeNode(node, parentElement) {
+                if (!node) return;
+                
+                const nodeDiv = document.createElement('div');
+                nodeDiv.className = 'tree-node';
+                nodeDiv.textContent = node.val;
+                
+                const nodeWrapper = document.createElement('div');
+                nodeWrapper.style.display = 'flex';
+                nodeWrapper.style.flexDirection = 'column';
+                nodeWrapper.style.alignItems = 'center';
+                nodeWrapper.appendChild(nodeDiv);
+                
+                if (node.left || node.right) {
+                    const childrenWrapper = document.createElement('div');
+                    childrenWrapper.style.display = 'flex';
+                    childrenWrapper.style.gap = '60px';
+                    childrenWrapper.style.marginTop = '20px';
+                    
+                    if (node.left) {
+                        renderTreeNode(node.left, childrenWrapper);
+                    } else {
+                        const emptyDiv = document.createElement('div');
+                        emptyDiv.style.width = '50px';
+                        childrenWrapper.appendChild(emptyDiv);
+                    }
+                    
+                    if (node.right) {
+                        renderTreeNode(node.right, childrenWrapper);
+                    } else {
+                        const emptyDiv = document.createElement('div');
+                        emptyDiv.style.width = '50px';
+                        childrenWrapper.appendChild(emptyDiv);
+                    }
+                    
+                    nodeWrapper.appendChild(childrenWrapper);
+                }
+                
+                parentElement.appendChild(nodeWrapper);
+            }
+            
+            const treeDiv = document.createElement('div');
+            treeDiv.className = 'tree';
+            renderTreeNode(tree, treeDiv);
+            container.appendChild(treeDiv);
+        }
+        
+        // 插入树节点
+        function insertTreeNode() {
+            const value = Math.floor(Math.random() * 100);
+            tree = insertNode(tree, value);
+            renderTree();
+        }
+        
+        // 插入节点
+        function insertNode(root, val) {
+            if (!root) {
+                return { val, left: null, right: null };
+            }
+            if (val < root.val) {
+                root.left = insertNode(root.left, val);
+            } else if (val > root.val) {
+                root.right = insertNode(root.right, val);
+            }
+            return root;
+        }
+        
+        // 遍历树
+        function traverseTree() {
+            const nodes = document.querySelectorAll('.tree-node');
+            const values = [];
+            
+            // 中序遍历
+            function inorder(node) {
+                if (node) {
+                    inorder(node.left);
+                    values.push(node.val);
+                    inorder(node.right);
+                }
+            }
+            
+            inorder(tree);
+            
+            let index = 0;
+            
+            const interval = setInterval(() => {
+                if (index < values.length) {
+                    // 移除所有高亮
+                    nodes.forEach(node => node.classList.remove('highlight'));
+                    
+                    // 高亮当前节点
+                    nodes.forEach(node => {
+                        if (parseInt(node.textContent) === values[index]) {
+                            node.classList.add('highlight');
+                        }
+                    });
+                    
+                    index++;
+                } else {
+                    clearInterval(interval);
+                    nodes.forEach(node => node.classList.remove('highlight'));
+                }
+            }, 500);
+        }
+        
+        // 堆初始化
+        function initHeap() {
+            heap = [50, 30, 20, 15, 10, 8, 5];
+            renderHeap();
+        }
+        
+        // 渲染堆
+        function renderHeap() {
+            const container = document.getElementById('heap-container');
+            container.innerHTML = '';
+            
+            let level = 0;
+            let count = 0;
+            let nodesPerLevel = 1;
+            
+            while (count < heap.length) {
+                const levelDiv = document.createElement('div');
+                levelDiv.className = 'heap-level';
+                
+                for (let i = 0; i < nodesPerLevel && count < heap.length; i++) {
+                    const node = document.createElement('div');
+                    node.className = 'heap-node';
+                    node.textContent = heap[count];
+                    levelDiv.appendChild(node);
+                    count++;
+                }
+                
+                container.appendChild(levelDiv);
+                level++;
+                nodesPerLevel *= 2;
+            }
+        }
+        
+        // 插入堆元素
+        function insertHeap() {
+            const value = Math.floor(Math.random() * 100);
+            heap.push(value);
+            // 向上调整
+            let i = heap.length - 1;
+            while (i > 0) {
+                const parent = Math.floor((i - 1) / 2);
+                if (heap[i] > heap[parent]) {
+                    [heap[i], heap[parent]] = [heap[parent], heap[i]];
+                    i = parent;
+                } else {
+                    break;
+                }
+            }
+            renderHeap();
+        }
+        
+        // 提取堆顶
+        function extractHeap() {
+            if (heap.length > 0) {
+                const top = heap[0];
+                heap[0] = heap[heap.length - 1];
+                heap.pop();
+                // 向下调整
+                let i = 0;
+                while (true) {
+                    const left = 2 * i + 1;
+                    const right = 2 * i + 2;
+                    let largest = i;
+                    
+                    if (left < heap.length && heap[left] > heap[largest]) {
+                        largest = left;
+                    }
+                    if (right < heap.length && heap[right] > heap[largest]) {
+                        largest = right;
+                    }
+                    
+                    if (largest !== i) {
+                        [heap[i], heap[largest]] = [heap[largest], heap[i]];
+                        i = largest;
+                    } else {
+                        break;
+                    }
+                }
+                renderHeap();
+            }
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            initCurrentStructure();
+        };
+    </script>
+</body>
+</html>

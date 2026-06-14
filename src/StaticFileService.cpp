@@ -21,6 +21,9 @@ std::string StaticFileService::normalizeUrlPath(std::string urlPath) {
     if (urlPath == "/") {
         return "/index.html";
     }
+    if (urlPath.back() == '/') {
+        urlPath += "index.html";
+    }
     return urlPath;
 }
 
@@ -49,19 +52,60 @@ bool StaticFileService::isPathSafe(const std::string& resolved) const {
     return true;
 }
 
-FileServeResult StaticFileService::serve(const std::string& urlPath) const {
-    FileServeResult result;
-    const std::string resolved = resolvePath(urlPath);
+static bool isRegularFile(const std::string& path) {
+    struct stat st{};
+    return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+}
 
-    if (!isPathSafe(resolved)) {
-        result.statusCode = 403;
-        result.errorCode = "PATH_TRAVERSAL";
-        result.body = "Forbidden";
-        return result;
+static bool isDirectory(const std::string& path) {
+    struct stat st{};
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+static std::string directoryIndexPath(const std::string& dirPath) {
+    std::string indexPath = dirPath;
+    if (!indexPath.empty() && indexPath.back() != '/') {
+        indexPath += '/';
+    }
+    indexPath += "index.html";
+    return indexPath;
+}
+
+std::string StaticFileService::resolveExistingFile(const std::string& urlPath) const {
+    const std::string directPath = resolvePath(urlPath);
+    if (!isPathSafe(directPath)) {
+        return {};
+    }
+    if (isRegularFile(directPath)) {
+        return directPath;
+    }
+    if (isDirectory(directPath)) {
+        const std::string indexPath = directoryIndexPath(directPath);
+        if (isPathSafe(indexPath) && isRegularFile(indexPath)) {
+            return indexPath;
+        }
     }
 
-    struct stat st{};
-    if (stat(resolved.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
+    // /website-1 -> sites/website-1/index.html
+    const std::string indexPath = directoryIndexPath(directPath);
+    if (isPathSafe(indexPath) && isRegularFile(indexPath)) {
+        return indexPath;
+    }
+    return {};
+}
+
+FileServeResult StaticFileService::serve(const std::string& urlPath) const {
+    FileServeResult result;
+    const std::string resolved = resolveExistingFile(urlPath);
+
+    if (resolved.empty()) {
+        const std::string attempted = resolvePath(urlPath);
+        if (!isPathSafe(attempted)) {
+            result.statusCode = 403;
+            result.errorCode = "PATH_TRAVERSAL";
+            result.body = "Forbidden";
+            return result;
+        }
         result.statusCode = 404;
         result.errorCode = "FILE_NOT_FOUND";
         result.body = "Not Found";

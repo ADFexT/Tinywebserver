@@ -19,6 +19,7 @@ public:
 private:
     std::string docRoot_;
     std::string resolvePath(const std::string& urlPath) const;
+    std::string resolveExistingFile(const std::string& urlPath) const;
     bool isPathSafe(const std::string& resolved) const;
     static std::string normalizeUrlPath(std::string urlPath);
 };

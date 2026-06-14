@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二分查找动画演示</title>
+<style>
+:root {
+    --bg: #0a0e17;
+    --panel-bg: #0f1624;
+    --border: #1a2744;
+    --accent: #6366f1;
+    --accent2: #8b5cf6;
+    --accent3: #ec4899;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --glass: rgba(15, 22, 36, 0.88);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Inter', sans-serif;
+    min-height: 100vh; overflow-x: hidden;
+    background-image:
+        radial-gradient(ellipse at 15% 15%, rgba(99,102,241,0.06) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 60%, rgba(139,92,246,0.05) 0%, transparent 55%),
+        radial-gradient(ellipse at 40% 90%, rgba(236,72,153,0.04) 0%, transparent 50%);
+}
+
+canvas#bgCanvas { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index:0; }
+
+.container { max-width: 1240px; margin: 0 auto; padding: 24px; position: relative; z-index: 1; }
+
+/* ── Header ── */
+.header { text-align: center; padding: 32px 0 20px; }
+.header h1 {
+    font-size: 2rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    letter-spacing: 1px;
+}
+.header .subtitle { color: var(--text-dim); font-size: 0.88rem; margin-top: 4px; letter-spacing: 3px; text-transform: uppercase; }
+
+/* ── Panel ── */
+.panel {
+    background: var(--glass); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 24px; margin-bottom: 20px;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.35);
+}
+.panel-title {
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--accent); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+}
+.panel-title::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+/* ── Tabs ── */
+.tabs-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+.tab {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    transition: all 0.3s ease; color: var(--text-dim);
+    background: rgba(255,255,255,0.02); white-space: nowrap;
+    letter-spacing: 0.3px;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); box-shadow: 0 0 16px rgba(99,102,241,0.12); }
+.tab.active { background: rgba(99,102,241,0.18); border-color: var(--accent); color: #a5b4fc; box-shadow: 0 0 20px rgba(99,102,241,0.18); }
+
+/* ── Problem Desc ── */
+.problem-desc {
+    padding: 16px 20px; border-radius: 10px;
+    background: rgba(99,102,241,0.08); border-left: 3px solid var(--accent);
+    margin-bottom: 20px;
+}
+.problem-desc h3 { color: #a5b4fc; margin-bottom: 6px; font-size: 1.1rem; }
+.problem-desc p { color: var(--text-dim); font-size: 0.88rem; }
+
+/* ── Input Row ── */
+.input-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 18px; }
+.input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 160px; }
+.input-group label { font-size: 0.72rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+.input-group input {
+    padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.9rem;
+    font-family: 'Consolas', 'Fira Code', monospace; outline: none;
+    transition: all 0.2s;
+}
+.input-group input:focus { border-color: var(--accent); box-shadow: 0 0 14px rgba(99,102,241,0.15); }
+
+/* ── Buttons ── */
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+    padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.84rem; font-weight: 600; cursor: pointer; letter-spacing: 0.5px;
+    transition: all 0.25s; background: rgba(255,255,255,0.03); color: var(--text);
+}
+.btn:hover { border-color: var(--accent); box-shadow: 0 0 16px rgba(99,102,241,0.1); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.35; pointer-events: none; }
+.btn-primary { background: rgba(99,102,241,0.18); border-color: var(--accent); color: #a5b4fc; }
+.btn-primary:hover { background: rgba(99,102,241,0.28); box-shadow: 0 0 24px rgba(99,102,241,0.22); }
+.btn-success { background: rgba(16,185,129,0.14); border-color: var(--success); color: var(--success); }
+.btn-success:hover { background: rgba(16,185,129,0.24); }
+.btn-warning { background: rgba(245,158,11,0.14); border-color: var(--warning); color: var(--warning); }
+.btn-warning:hover { background: rgba(245,158,11,0.24); }
+.btn-danger { background: rgba(239,68,68,0.14); border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: rgba(239,68,68,0.24); }
+
+/* ── Array Viz ── */
+.array-box {
+    display: flex; gap: 0; flex-wrap: wrap; justify-content: center;
+    align-items: flex-end; padding: 10px 0; margin-bottom: 16px;
+}
+.array-node {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.array-node .val-box {
+    width: 54px; height: 54px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1rem; font-family: 'Consolas', 'Fira Code', monospace;
+    border: 2px solid var(--border); background: rgba(255,255,255,0.03);
+    color: var(--text-dim); transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.array-node .idx-label {
+    font-size: 0.68rem; color: var(--text-dim); font-family: 'Consolas', monospace;
+}
+.array-node .pointer-label {
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 3px;
+    opacity: 0; transition: opacity 0.3s;
+}
+.array-node.left .val-box { border-color: var(--warning); color: var(--warning); background: rgba(245,158,11,0.1); box-shadow: 0 0 14px rgba(245,158,11,0.15); }
+.array-node.left .pointer-label { opacity: 1; color: var(--warning); background: rgba(245,158,11,0.15); }
+.array-node.right .val-box { border-color: var(--danger); color: var(--danger); background: rgba(239,68,68,0.1); box-shadow: 0 0 14px rgba(239,68,68,0.15); }
+.array-node.right .pointer-label { opacity: 1; color: var(--danger); background: rgba(239,68,68,0.15); }
+.array-node.mid .val-box { border-color: var(--success); color: var(--success); background: rgba(16,185,129,0.1); box-shadow: 0 0 18px rgba(16,185,129,0.25); transform: scale(1.12); }
+.array-node.mid .pointer-label { opacity: 1; color: var(--success); background: rgba(16,185,129,0.15); }
+.array-node.target .val-box { border-color: var(--accent3); color: var(--accent3); box-shadow: 0 0 12px rgba(236,72,153,0.18); }
+.array-node.found .val-box { background: var(--success); border-color: var(--success); color: #fff; transform: scale(1.18); box-shadow: 0 0 28px rgba(16,185,129,0.5); animation: foundPulse 0.6s ease-out; }
+.array-node.dimmed .val-box { opacity: 0.3; }
+@keyframes foundPulse { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1.18); } }
+
+/* ── Status Bar ── */
+.status-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; padding: 14px 18px; border-radius: 10px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border); margin-bottom: 16px;
+}
+.stat-item { display: flex; flex-direction: column; gap: 2px; }
+.stat-label { font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.stat-value { font-size: 1rem; font-weight: 700; font-family: 'Consolas', 'Fira Code', monospace; }
+.stat-value.color-warn { color: var(--warning); }
+.stat-value.color-danger { color: var(--danger); }
+.stat-value.color-success { color: var(--success); }
+.stat-value.color-accent { color: #a5b4fc; }
+
+/* ── Steps ── */
+.steps-box { max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.step-line {
+    padding: 11px 14px; border-radius: 8px; margin-bottom: 6px;
+    background: rgba(255,255,255,0.02); border-left: 3px solid var(--border);
+    font-size: 0.82rem; color: var(--text-dim); transition: all 0.3s;
+    font-family: 'Consolas', 'Fira Code', monospace; word-break: break-all;
+}
+.step-line.current { border-left-color: var(--success); color: var(--text); background: rgba(16,185,129,0.06); }
+.step-line.found { border-left-color: var(--accent3); background: rgba(236,72,153,0.06); }
+.step-line .step-num { color: var(--accent); font-weight: 600; margin-right: 8px; }
+
+/* ── Result ── */
+.result-box {
+    padding: 18px 20px; border-radius: 10px; background: rgba(16,185,129,0.06);
+    border: 1px solid rgba(16,185,129,0.3); margin-top: 16px;
+}
+.result-box h3 { color: var(--success); margin-bottom: 6px; font-size: 1rem; }
+
+/* ── Source Code ── */
+.source-block {
+    margin-top: 6px;
+}
+.source-toggle {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 8px 0; color: var(--text-dim); font-size: 0.78rem;
+    letter-spacing: 1px; text-transform: uppercase; user-select: none;
+    transition: color 0.2s;
+}
+.source-toggle:hover { color: var(--accent); }
+.source-toggle .arrow-icon { transition: transform 0.3s; font-size: 0.7rem; }
+.source-toggle.open .arrow-icon { transform: rotate(90deg); }
+
+.source-code {
+    background: rgba(0,0,0,0.45); border-radius: 10px; padding: 16px 20px;
+    font-family: 'Consolas', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.82rem; line-height: 1.75; overflow-x: auto; white-space: pre;
+    color: #c9d1d9; border: 1px solid var(--border); display: none;
+}
+.source-code.visible { display: block; }
+.source-code .kw { color: #ff79c6; }
+.source-code .fn { color: #50fa7b; }
+.source-code .cm { color: #6272a4; font-style: italic; }
+.source-code .var { color: #f1fa8c; }
+.source-code .op { color: #ff79c6; }
+.source-code .num { color: #bd93f9; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 1.5rem; }
+    .array-node .val-box { width: 40px; height: 40px; font-size: 0.8rem; }
+    .tabs-row { gap: 4px; }
+    .tab { padding: 8px 12px; font-size: 0.7rem; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="container">
+    <div class="header">
+        <h1>二分查找 · 动画演示</h1>
+        <p class="subtitle">Binary Search — Visualized Step by Step</p>
+    </div>
+
+    <div class="tabs-row" id="tabsRow">
+        <div class="tab active" data-problem="basic">基础二分查找</div>
+        <div class="tab" data-problem="first">查找第一个等于目标值</div>
+        <div class="tab" data-problem="last">查找最后一个等于目标值</div>
+        <div class="tab" data-problem="insert">查找插入位置</div>
+        <div class="tab" data-problem="left">查找左边界</div>
+        <div class="tab" data-problem="right">查找右边界</div>
+    </div>
+
+    <div class="panel">
+        <div class="problem-desc">
+            <h3 id="problem-title">基础二分查找</h3>
+            <p id="problem-desc">在有序数组中查找目标值，如果存在则返回其索引，否则返回 -1。</p>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>📊 有序数组（逗号分隔）</label>
+                <input type="text" id="array-input" value="1,3,5,7,9,11,13,15,17,19">
+            </div>
+            <div class="input-group">
+                <label>🎯 目标值</label>
+                <input type="number" id="target-input" value="7">
+            </div>
+            <div class="input-group">
+                <label>⚡ 速度（ms）</label>
+                <input type="number" id="speed-input" value="800" min="100" max="5000">
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-primary" onclick="startSearch()">▶ 开始查找</button>
+            <button class="btn btn-success" onclick="pauseSearch()" id="pause-btn" disabled>⏸ 暂停</button>
+            <button class="btn btn-warning" onclick="resumeSearch()" id="resume-btn" disabled>▶ 继续</button>
+            <button class="btn" onclick="stepSearch()" id="step-btn" disabled>⏭ 单步</button>
+            <button class="btn btn-danger" onclick="resetSearch()">↺ 重置</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">📐 数组可视化</div>
+        <div class="array-box" id="array-container"></div>
+
+        <div class="status-bar">
+            <div class="stat-item"><span class="stat-label">左指针 L</span><span class="stat-value color-warn" id="left-value">0</span></div>
+            <div class="stat-item"><span class="stat-label">右指针 R</span><span class="stat-value color-danger" id="right-value">9</span></div>
+            <div class="stat-item"><span class="stat-label">中间指针 M</span><span class="stat-value color-success" id="mid-value">4</span></div>
+            <div class="stat-item"><span class="stat-label">状态</span><span class="stat-value color-accent" id="status-value">准备就绪</span></div>
+        </div>
+
+        <div class="steps-box" id="steps-list">
+            <div class="step-line" style="color:var(--text-dim)">等待开始查找...</div>
+        </div>
+
+        <div class="result-box" id="result" style="display:none;">
+            <h3>✅ 查找结果</h3>
+            <p id="result-text"></p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">📜 算法源码</div>
+        <div class="source-block">
+            <div class="source-toggle open" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 基础二分查找
+            </div>
+            <pre class="source-code visible" id="src-basic"></pre>
+        </div>
+        <div class="source-block">
+            <div class="source-toggle" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 查找第一个等于目标值
+            </div>
+            <pre class="source-code" id="src-first"></pre>
+        </div>
+        <div class="source-block">
+            <div class="source-toggle" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 查找最后一个等于目标值
+            </div>
+            <pre class="source-code" id="src-last"></pre>
+        </div>
+        <div class="source-block">
+            <div class="source-toggle" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 查找插入位置
+            </div>
+            <pre class="source-code" id="src-insert"></pre>
+        </div>
+        <div class="source-block">
+            <div class="source-toggle" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 查找左边界
+            </div>
+            <pre class="source-code" id="src-left"></pre>
+        </div>
+        <div class="source-block">
+            <div class="source-toggle" onclick="toggleSource(this)">
+                <span class="arrow-icon">▶</span> 查找右边界
+            </div>
+            <pre class="source-code" id="src-right"></pre>
+        </div>
+    </div>
+</div>
+
+<script>
+// ======================= BACKGROUND PARTICLES =======================
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let particles = [];
+function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+resizeBg(); window.addEventListener('resize', resizeBg);
+
+class Particle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = Math.random() * bgCanvas.width;
+        this.y = Math.random() * bgCanvas.height;
+        this.size = Math.random() * 1.4 + 0.4;
+        this.speedX = (Math.random() - 0.5) * 0.25;
+        this.speedY = (Math.random() - 0.5) * 0.25;
+        this.opacity = Math.random() * 0.35 + 0.08;
+    }
+    update() {
+        this.x += this.speedX; this.y += this.speedY;
+        if (this.x < 0 || this.x > bgCanvas.width || this.y < 0 || this.y > bgCanvas.height) this.reset();
+    }
+    draw() {
+        bgCtx.beginPath(); bgCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(99,102,241,${this.opacity})`; bgCtx.fill();
+    }
+}
+for (let i = 0; i < 60; i++) particles.push(new Particle());
+function animateBg() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 90) {
+                bgCtx.beginPath(); bgCtx.moveTo(particles[i].x, particles[i].y); bgCtx.lineTo(particles[j].x, particles[j].y);
+                bgCtx.strokeStyle = `rgba(99,102,241,${0.035 * (1 - dist / 90)})`; bgCtx.lineWidth = 0.5; bgCtx.stroke();
+            }
+        }
+    }
+    requestAnimationFrame(animateBg);
+}
+animateBg();
+
+// ======================= SOURCE CODE DATA =======================
+const sourceCodes = {
+    basic: `<span class="kw">function</span> <span class="fn">binarySearch</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>;
+    <span class="kw">let</span> <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] === <span class="var">target</span>) {
+            <span class="kw">return</span> <span class="var">mid</span>;               <span class="cm">// 找到目标</span>
+        } <span class="kw">else if</span> (<span class="var">nums</span>[<span class="var">mid</span>] < <span class="var">target</span>) {
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;        <span class="cm">// 目标在右半区</span>
+        } <span class="kw">else</span> {
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;       <span class="cm">// 目标在左半区</span>
+        }
+    }
+    <span class="kw">return</span> -<span class="num">1</span>;                        <span class="cm">// 未找到</span>
+}`,
+    first: `<span class="kw">function</span> <span class="fn">firstOccurrence</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>, <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+    <span class="kw">let</span> <span class="var">result</span> = -<span class="num">1</span>;
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] === <span class="var">target</span>) {
+            <span class="var">result</span> = <span class="var">mid</span>;            <span class="cm">// 记录，继续向左</span>
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;
+        } <span class="kw">else if</span> (<span class="var">nums</span>[<span class="var">mid</span>] < <span class="var">target</span>) {
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;
+        } <span class="kw">else</span> {
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="var">result</span>;
+}`,
+    last: `<span class="kw">function</span> <span class="fn">lastOccurrence</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>, <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+    <span class="kw">let</span> <span class="var">result</span> = -<span class="num">1</span>;
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] === <span class="var">target</span>) {
+            <span class="var">result</span> = <span class="var">mid</span>;            <span class="cm">// 记录，继续向右</span>
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;
+        } <span class="kw">else if</span> (<span class="var">nums</span>[<span class="var">mid</span>] < <span class="var">target</span>) {
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;
+        } <span class="kw">else</span> {
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="var">result</span>;
+}`,
+    insert: `<span class="kw">function</span> <span class="fn">insertPosition</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>, <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+    <span class="kw">let</span> <span class="var">result</span> = <span class="var">nums</span>.<span class="var">length</span>;       <span class="cm">// 默认插入末尾</span>
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] >= <span class="var">target</span>) {
+            <span class="var">result</span> = <span class="var">mid</span>;            <span class="cm">// 可插入位置，继续向左</span>
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;
+        } <span class="kw">else</span> {
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="var">result</span>;
+}`,
+    left: `<span class="kw">function</span> <span class="fn">leftBound</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>, <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+    <span class="kw">let</span> <span class="var">result</span> = <span class="var">nums</span>.<span class="var">length</span>;       <span class="cm">// 默认越界</span>
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] >= <span class="var">target</span>) {
+            <span class="var">result</span> = <span class="var">mid</span>;            <span class="cm">// 第一个 >= target</span>
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;        <span class="cm">// 继续向左收紧</span>
+        } <span class="kw">else</span> {
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="var">result</span>;
+}`,
+    right: `<span class="kw">function</span> <span class="fn">rightBound</span>(<span class="var">nums</span>, <span class="var">target</span>) {
+    <span class="kw">let</span> <span class="var">left</span> = <span class="num">0</span>, <span class="var">right</span> = <span class="var">nums</span>.<span class="var">length</span> - <span class="num">1</span>;
+    <span class="kw">let</span> <span class="var">result</span> = -<span class="num">1</span>;               <span class="cm">// 默认未找到</span>
+
+    <span class="kw">while</span> (<span class="var">left</span> <= <span class="var">right</span>) {
+        <span class="kw">let</span> <span class="var">mid</span> = <span class="var">Math</span>.<span class="fn">floor</span>((<span class="var">left</span> + <span class="var">right</span>) / <span class="num">2</span>);
+
+        <span class="kw">if</span> (<span class="var">nums</span>[<span class="var">mid</span>] <= <span class="var">target</span>) {
+            <span class="var">result</span> = <span class="var">mid</span>;            <span class="cm">// 最后一个 <= target</span>
+            <span class="var">left</span> = <span class="var">mid</span> + <span class="num">1</span>;        <span class="cm">// 继续向右收紧</span>
+        } <span class="kw">else</span> {
+            <span class="var">right</span> = <span class="var">mid</span> - <span class="num">1</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="var">result</span>;
+}`
+};
+
+function toggleSource(el) {
+    el.classList.toggle('open');
+    const code = el.nextElementSibling;
+    code.classList.toggle('visible');
+}
+
+// ======================= STATE =======================
+let currentProblem = 'basic';
+let nums = [];
+let target = 7;
+let left = 0, right = 0, mid = 0;
+let steps = [], currentStep = 0;
+let intervalId = null, isPaused = false, speed = 800;
+let foundIndex = -1;
+
+const problemConfigs = {
+    basic:  { title:'基础二分查找',       desc:'在有序数组中查找目标值，如果存在则返回其索引，否则返回 -1。' },
+    first:  { title:'查找第一个等于目标值', desc:'在有序数组中查找第一个等于目标值的元素索引，如果不存在则返回 -1。' },
+    last:   { title:'查找最后一个等于目标值', desc:'在有序数组中查找最后一个等于目标值的元素索引，如果不存在则返回 -1。' },
+    insert: { title:'查找插入位置',       desc:'在有序数组中查找目标值的插入位置，使得插入后数组仍保持有序。' },
+    left:   { title:'查找左边界',         desc:'在有序数组中查找目标值的左边界，即第一个大于等于目标值的元素索引。' },
+    right:  { title:'查找右边界',         desc:'在有序数组中查找目标值的右边界，即最后一个小于等于目标值的元素索引。' }
+};
+
+// ======================= RENDERING =======================
+function updateProblemInfo() {
+    const c = problemConfigs[currentProblem];
+    document.getElementById('problem-title').textContent = c.title;
+    document.getElementById('problem-desc').textContent = c.desc;
+}
+
+function updateArray() {
+    const container = document.getElementById('array-container');
+    container.innerHTML = '';
+    nums.forEach((num, idx) => {
+        const node = document.createElement('div');
+        node.className = 'array-node';
+        if (idx === left) node.classList.add('left');
+        if (idx === right) node.classList.add('right');
+        if (idx === mid) node.classList.add('mid');
+        if (num === target) node.classList.add('target');
+        if (idx === foundIndex) node.classList.add('found');
+        if (foundIndex === -1 && left > right) node.classList.add('dimmed');
+
+        node.innerHTML = `
+            <div class="pointer-label">${idx===left?'L':idx===right?'R':idx===mid?'MID':''}</div>
+            <div class="val-box">${num}</div>
+            <div class="idx-label">[${idx}]</div>
+        `;
+        container.appendChild(node);
+    });
+}
+
+function updateStatus() {
+    document.getElementById('left-value').textContent = left;
+    document.getElementById('right-value').textContent = right;
+    document.getElementById('mid-value').textContent = mid;
+    let s = '准备就绪';
+    if (foundIndex !== -1) s = `✅ 找到目标值 ${target}，索引 = ${foundIndex}`;
+    else if (left > right) s = `❌ 未找到目标值 ${target}`;
+    else if (steps.length > 0) s = '🔍 搜索中...';
+    document.getElementById('status-value').textContent = s;
+}
+
+function updateSteps() {
+    const container = document.getElementById('steps-list');
+    container.innerHTML = '';
+    if (steps.length === 0) {
+        container.innerHTML = '<div class="step-line" style="color:var(--text-dim)">等待开始查找...</div>';
+        return;
+    }
+    steps.forEach((step, idx) => {
+        const div = document.createElement('div');
+        div.className = 'step-line';
+        if (idx === currentStep) div.classList.add('current');
+        if (step.includes('找到')) div.classList.add('found');
+        div.innerHTML = `<span class="step-num">[${idx+1}]</span>${step}`;
+        container.appendChild(div);
+    });
+    if (currentStep < steps.length) {
+        const el = container.children[currentStep];
+        if (el) el.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+}
+
+// ======================= ALGORITHMS =======================
+function initSearch() {
+    const arr = document.getElementById('array-input').value;
+    nums = arr.split(',').map(Number).filter(n => !isNaN(n));
+    target = parseInt(document.getElementById('target-input').value);
+    speed = parseInt(document.getElementById('speed-input').value) || 800;
+    if (nums.length === 0) { alert('请输入有效的数组'); return false; }
+    left = 0; right = nums.length - 1; mid = Math.floor((left+right)/2);
+    steps = []; currentStep = 0; foundIndex = -1;
+
+    switch (currentProblem) {
+        case 'basic': basicBS(); break;
+        case 'first': firstBS(); break;
+        case 'last': lastBS(); break;
+        case 'insert': insertBS(); break;
+        case 'left': leftBS(); break;
+        case 'right': rightBS(); break;
+    }
+    return true;
+}
+
+function basicBS() {
+    let l=0, r=nums.length-1;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]===target){steps.push(`🎯 找到 ${target} 索引=${m}`);foundIndex=m;break;}
+    else if(nums[m]<target){steps.push(`nums[M](${nums[m]}) < ${target} → L=M+1`);l=m+1;}
+    else{steps.push(`nums[M](${nums[m]}) > ${target} → R=M-1`);r=m-1;}}
+    if(foundIndex===-1)steps.push(`❌ 未找到 ${target}`);
+}
+
+function firstBS() {
+    let l=0,r=nums.length-1,res=-1;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]===target){steps.push(`命中 → 暂存 result=${m}，向左继续`);res=m;r=m-1;}
+    else if(nums[m]<target){steps.push(`nums[M] < target → L=M+1`);l=m+1;}
+    else{steps.push(`nums[M] > target → R=M-1`);r=m-1;}}
+    foundIndex=res;
+    if(foundIndex!==-1)steps.push(`✅ 第一个 ${target} 在索引=${foundIndex}`);
+    else steps.push(`❌ 未找到 ${target}`);
+}
+
+function lastBS() {
+    let l=0,r=nums.length-1,res=-1;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]===target){steps.push(`命中 → 暂存 result=${m}，向右继续`);res=m;l=m+1;}
+    else if(nums[m]<target){steps.push(`nums[M] < target → L=M+1`);l=m+1;}
+    else{steps.push(`nums[M] > target → R=M-1`);r=m-1;}}
+    foundIndex=res;
+    if(foundIndex!==-1)steps.push(`✅ 最后一个 ${target} 在索引=${foundIndex}`);
+    else steps.push(`❌ 未找到 ${target}`);
+}
+
+function insertBS() {
+    let l=0,r=nums.length-1,res=nums.length;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]>=target){steps.push(`nums[M] >= target → 候选位置=${m}，向左继续`);res=m;r=m-1;}
+    else{steps.push(`nums[M] < target → L=M+1`);l=m+1;}}
+    foundIndex=res;steps.push(`✅ ${target} 插入位置=${foundIndex}`);
+}
+
+function leftBS() {
+    let l=0,r=nums.length-1,res=nums.length;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]>=target){steps.push(`nums[M] >= target → 收紧右边界`);res=m;r=m-1;}
+    else{steps.push(`nums[M] < target → L=M+1`);l=m+1;}}
+    foundIndex=res;steps.push(`✅ ${target} 左边界=${foundIndex}`);
+}
+
+function rightBS() {
+    let l=0,r=nums.length-1,res=-1;
+    while(l<=r){let m=Math.floor((l+r)/2);steps.push(`L=${l} R=${r} M=${m} nums[M]=${nums[m]}`);
+    if(nums[m]<=target){steps.push(`nums[M] <= target → 收紧左边界`);res=m;l=m+1;}
+    else{steps.push(`nums[M] > target → R=M-1`);r=m+1;}}
+    foundIndex=res;steps.push(`✅ ${target} 右边界=${foundIndex}`);
+}
+
+// ======================= ANIMATION =======================
+function startSearch() { resetSearch(); if(initSearch()){document.getElementById('pause-btn').disabled=false;document.getElementById('step-btn').disabled=false;animateSearch();} }
+function pauseSearch() { isPaused=true;document.getElementById('pause-btn').disabled=true;document.getElementById('resume-btn').disabled=false; }
+function resumeSearch() { isPaused=false;document.getElementById('pause-btn').disabled=false;document.getElementById('resume-btn').disabled=true; }
+
+function animateSearch() {
+    if(intervalId)clearInterval(intervalId);
+    intervalId=setInterval(()=>{if(isPaused)return;
+    if(currentStep<steps.length){applyStep(currentStep);currentStep++;}
+    else{clearInterval(intervalId);intervalId=null;showResult();}},speed);
+}
+
+function applyStep(idx) {
+    const t = steps[idx];
+    const lm = t.match(/L=(\d+)/), rm = t.match(/R=(\d+)/), mm = t.match(/M=(\d+)/);
+    if(lm) left=parseInt(lm[1]); if(rm) right=parseInt(rm[1]); if(mm) mid=parseInt(mm[1]);
+    updateArray(); updateStatus(); updateSteps();
+}
+
+function stepSearch() {
+    if(steps.length===0){resetSearch();if(!initSearch())return;document.getElementById('pause-btn').disabled=false;document.getElementById('step-btn').disabled=false;}
+    if(currentStep<steps.length){applyStep(currentStep);currentStep++;}
+    else showResult();
+}
+
+function showResult() {
+    const r=document.getElementById('result'), rt=document.getElementById('result-text');
+    rt.textContent=foundIndex!==-1?`目标值 ${target} 已找到，位于数组索引 ${foundIndex}`:`目标值 ${target} 未在数组中找到`;
+    r.style.display='block';document.getElementById('pause-btn').disabled=true;document.getElementById('resume-btn').disabled=true;document.getElementById('step-btn').disabled=true;
+    updateArray(); updateStatus(); updateSteps();
+}
+
+function resetSearch() {
+    if(intervalId){clearInterval(intervalId);intervalId=null;}
+    left=0;right=nums.length>0?nums.length-1:0;mid=Math.floor((left+right)/2);
+    steps=[];currentStep=0;foundIndex=-1;isPaused=false;
+    updateArray();updateStatus();updateSteps();
+    document.getElementById('result').style.display='none';
+    document.getElementById('pause-btn').disabled=true;document.getElementById('resume-btn').disabled=true;document.getElementById('step-btn').disabled=true;
+}
+
+// ======================= TABS =======================
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        tab.classList.add('active');
+        currentProblem=tab.dataset.problem;
+        updateProblemInfo(); resetSearch();
+    });
+});
+
+// ======================= INIT =======================
+function init() {
+    Object.keys(sourceCodes).forEach(k => { document.getElementById('src-'+k).innerHTML = sourceCodes[k]; });
+    updateProblemInfo();
+    const arr = document.getElementById('array-input').value;
+    nums = arr.split(',').map(Number).filter(n=>!isNaN(n));
+    right=nums.length-1; mid=Math.floor((left+right)/2);
+    updateArray(); updateStatus();
+}
+window.onload = init;
+</script>
+</body>
+</html>

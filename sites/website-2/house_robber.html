@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打家劫舍动态规划演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+        
+        .problem-section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #3498db;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .problem-description {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        
+        .input-section {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .visualization {
+            margin-top: 20px;
+        }
+        
+        .nums-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .num-item {
+            width: 60px;
+            height: 60px;
+            background-color: #e8f4f8;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .num-item.selected {
+            background-color: #3498db;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .dp-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .dp-item {
+            width: 80px;
+            height: 60px;
+            background-color: #f8f4e8;
+            border: 2px solid #f39c12;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .dp-item.active {
+            background-color: #f39c12;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .dp-value {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .steps-container {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+        }
+        
+        .step {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 4px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f8e8;
+            border-radius: 4px;
+            border-left: 4px solid #27ae60;
+        }
+        
+        .result h3 {
+            color: #27ae60;
+            margin-bottom: 10px;
+        }
+        
+        /* 树形结构样式 */
+        .tree-container {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        
+        .tree-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 20px;
+        }
+        
+        .tree-node-value {
+            width: 60px;
+            height: 60px;
+            background-color: #e8f4f8;
+            border: 2px solid #3498db;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .tree-node-value.selected {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .tree-node-value.active {
+            background-color: #f39c12;
+            color: white;
+            transform: scale(1.1);
+            transition: all 0.3s ease;
+        }
+        
+        .tree-children {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .tree-edge {
+            position: relative;
+            width: 1px;
+            background-color: #3498db;
+            height: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>打家劫舍动态规划演示</h1>
+        
+        <!-- 基础型打家劫舍 -->
+        <div class="problem-section">
+            <h2>1. 基础型打家劫舍</h2>
+            <div class="problem-description">
+                <p>你是一个专业的小偷，计划偷窃沿街的房屋。每间房内都藏有一定的现金，影响你偷窃的唯一制约因素就是相邻的房屋装有相互连通的防盗系统，<strong>如果两间相邻的房屋在同一晚上被小偷闯入，系统会自动报警</strong>。</p>
+                <p>给定一个代表每个房屋存放金额的非负整数数组，计算你 <strong>不触动警报装置的情况下</strong> ，一夜之内能够偷窃到的最高金额。</p>
+            </div>
+            <div class="input-section">
+                <label for="basic-length">数组长度：</label>
+                <input type="number" id="basic-length" value="4" min="1" max="20">
+                <label for="basic-nums">输入房屋金额数组（用逗号分隔）：</label>
+                <input type="text" id="basic-nums" value="1,2,3,1">
+                <button onclick="runBasicRob()">运行演示</button>
+            </div>
+            <div class="visualization">
+                <h3>数组可视化</h3>
+                <div class="nums-container" id="basic-nums-container"></div>
+                <h3>DP数组变化</h3>
+                <div class="dp-container" id="basic-dp-container"></div>
+                <h3>步骤详解</h3>
+                <div class="steps-container" id="basic-steps"></div>
+                <div class="result" id="basic-result"></div>
+            </div>
+        </div>
+        
+        <!-- 环形排列打家劫舍 -->
+        <div class="problem-section">
+            <h2>2. 环形排列打家劫舍</h2>
+            <div class="problem-description">
+                <p>你是一个专业的小偷，计划偷窃沿街的房屋，每间房内都藏有一定的现金。这个地方所有的房屋都 <strong>围成一圈</strong> ，这意味着第一个房屋和最后一个房屋是紧挨着的。同时，相邻的房屋装有相互连通的防盗系统，<strong>如果两间相邻的房屋在同一晚上被小偷闯入，系统会自动报警</strong>。</p>
+                <p>给定一个代表每个房屋存放金额的非负整数数组，计算你 <strong>不触动警报装置的情况下</strong> ，一夜之内能够偷窃到的最高金额。</p>
+            </div>
+            <div class="input-section">
+                <label for="circular-length">数组长度：</label>
+                <input type="number" id="circular-length" value="3" min="1" max="20">
+                <label for="circular-nums">输入房屋金额数组（用逗号分隔）：</label>
+                <input type="text" id="circular-nums" value="2,3,2">
+                <button onclick="runCircularRob()">运行演示</button>
+            </div>
+            <div class="visualization">
+                <h3>数组可视化</h3>
+                <div class="nums-container" id="circular-nums-container"></div>
+                <h3>DP数组变化（不包含最后一个房屋）</h3>
+                <div class="dp-container" id="circular-dp1-container"></div>
+                <h3>DP数组变化（不包含第一个房屋）</h3>
+                <div class="dp-container" id="circular-dp2-container"></div>
+                <h3>步骤详解</h3>
+                <div class="steps-container" id="circular-steps"></div>
+                <div class="result" id="circular-result"></div>
+            </div>
+        </div>
+        
+        <!-- 树形结构打家劫舍 -->
+        <div class="problem-section">
+            <h2>3. 树形结构打家劫舍</h2>
+            <div class="problem-description">
+                <p>小偷又发现了一个新的可行窃的地区。这个地区只有一个入口，我们称之为 <code>root</code> 。</p>
+                <p>除了 <code>root</code> 之外，每栋房子有且只有一个“父“房子与之相连。一番侦察之后，聪明的小偷意识到“这个地方的所有房屋的排列类似于一棵二叉树”。 如果 <strong>两个直接相连的房子在同一天晚上被打劫</strong> ，房屋将自动报警。</p>
+                <p>给定二叉树的 <code>root</code> 。计算在不触动警报的情况下，小偷能够盗取的最高金额。</p>
+            </div>
+            <div class="input-section">
+                <label for="tree-length">树节点数量：</label>
+                <input type="number" id="tree-length" value="7" min="1" max="31">
+                <label for="tree-nums">输入树结构（层序遍历，用逗号分隔，null表示空节点）：</label>
+                <input type="text" id="tree-nums" value="3,2,3,null,3,null,1">
+                <button onclick="runTreeRob()">运行演示</button>
+            </div>
+            <div class="visualization">
+                <h3>树结构可视化</h3>
+                <div class="tree-container" id="tree-container"></div>
+                <h3>步骤详解</h3>
+                <div class="steps-container" id="tree-steps"></div>
+                <div class="result" id="tree-result"></div>
+            </div>
+        </div>
+        
+        <!-- 最长递增子序列 -->
+        <div class="problem-section">
+            <h2>4. 最长递增子序列</h2>
+            <div class="problem-description">
+                <p>给你一个整数数组 <code>nums</code> ，找到其中最长严格递增子序列的长度。</p>
+                <p><strong>子序列</strong> 是由数组派生而来的序列，删除（或不删除）数组中的元素而不改变其余元素的顺序。例如，<code>[3,6,2,7]</code> 是数组 <code>[0,3,1,6,2,2,7]</code> 的子序列。</p>
+            </div>
+            <div class="input-section">
+                <label for="lis-length">数组长度：</label>
+                <input type="number" id="lis-length" value="8" min="1" max="20">
+                <label for="lis-nums">输入整数数组（用逗号分隔）：</label>
+                <input type="text" id="lis-nums" value="10,9,2,5,3,7,101,18">
+                <button onclick="runLIS()">运行演示</button>
+            </div>
+            <div class="visualization">
+                <h3>数组可视化</h3>
+                <div class="nums-container" id="lis-nums-container"></div>
+                <h3>DP数组变化</h3>
+                <div class="dp-container" id="lis-dp-container"></div>
+                <h3>步骤详解</h3>
+                <div class="steps-container" id="lis-steps"></div>
+                <div class="result" id="lis-result"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 基础型打家劫舍
+        function runBasicRob() {
+            const length = parseInt(document.getElementById('basic-length').value);
+            const input = document.getElementById('basic-nums').value;
+            let nums = input.split(',').map(Number).filter(n => !isNaN(n));
+            
+            // 如果数组长度与指定长度不符，生成默认数组
+            if (nums.length !== length) {
+                nums = Array.from({length}, (_, i) => i + 1);
+                document.getElementById('basic-nums').value = nums.join(',');
+            }
+            
+            if (nums.length === 0) {
+                alert('请输入有效的数组');
+                return;
+            }
+            
+            const numsContainer = document.getElementById('basic-nums-container');
+            const dpContainer = document.getElementById('basic-dp-container');
+            const stepsContainer = document.getElementById('basic-steps');
+            const resultContainer = document.getElementById('basic-result');
+            
+            numsContainer.innerHTML = '';
+            dpContainer.innerHTML = '';
+            stepsContainer.innerHTML = '';
+            resultContainer.innerHTML = '';
+            
+            // 初始化数组可视化
+            nums.forEach((num, index) => {
+                const div = document.createElement('div');
+                div.className = 'num-item';
+                div.textContent = num;
+                div.id = `basic-num-${index}`;
+                numsContainer.appendChild(div);
+            });
+            
+            // 动态规划计算
+            const n = nums.length;
+            if (n === 0) return 0;
+            if (n === 1) {
+                document.getElementById('basic-num-0').classList.add('selected');
+                resultContainer.innerHTML = `<h3>结果</h3><p>最高金额：${nums[0]}</p><p>选择的房屋：[0]</p>`;
+                return;
+            }
+            
+            const dp = new Array(n);
+            const selected = new Array(n);
+            
+            dp[0] = nums[0];
+            selected[0] = [0];
+            
+            if (nums[1] > nums[0]) {
+                dp[1] = nums[1];
+                selected[1] = [1];
+            } else {
+                dp[1] = nums[0];
+                selected[1] = [0];
+            }
+            
+            // 计算后续的dp值
+            for (let i = 2; i < n; i++) {
+                if (dp[i-1] > dp[i-2] + nums[i]) {
+                    dp[i] = dp[i-1];
+                    selected[i] = [...selected[i-1]];
+                } else {
+                    dp[i] = dp[i-2] + nums[i];
+                    selected[i] = [...selected[i-2], i];
+                }
+            }
+            
+            // 初始化DP数组可视化
+            for (let i = 0; i < n; i++) {
+                const div = document.createElement('div');
+                div.className = 'dp-item';
+                div.innerHTML = `<div>dp[${i}]</div><div class="dp-value">${dp[i]}</div>`;
+                div.id = `basic-dp-${i}`;
+                dpContainer.appendChild(div);
+            }
+            
+            // 动态展示过程
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < n) {
+                    // 高亮当前DP项
+                    if (step > 0) {
+                        document.getElementById(`basic-dp-${step-1}`).classList.remove('active');
+                    }
+                    document.getElementById(`basic-dp-${step}`).classList.add('active');
+                    
+                    // 高亮选中的房屋
+                    nums.forEach((_, index) => {
+                        document.getElementById(`basic-num-${index}`).classList.remove('selected');
+                    });
+                    selected[step].forEach(index => {
+                        document.getElementById(`basic-num-${index}`).classList.add('selected');
+                    });
+                    
+                    // 添加步骤说明
+                    const stepDiv = document.createElement('div');
+                    stepDiv.className = 'step';
+                    stepDiv.innerHTML = `<strong>步骤 ${step+1}：</strong>计算dp[${step}] = ${dp[step]}，选择的房屋：[${selected[step].join(', ')}]`;
+                    stepsContainer.appendChild(stepDiv);
+                    
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    // 显示最终结果
+                    const maxAmount = dp[n-1];
+                    const selectedHouses = selected[n-1];
+                    resultContainer.innerHTML = `<h3>结果</h3><p>最高金额：${maxAmount}</p><p>选择的房屋：[${selectedHouses.join(', ')}]</p>`;
+                }
+            }, 1000);
+        }
+        
+        // 环形排列打家劫舍
+        function runCircularRob() {
+            const length = parseInt(document.getElementById('circular-length').value);
+            const input = document.getElementById('circular-nums').value;
+            let nums = input.split(',').map(Number).filter(n => !isNaN(n));
+            
+            // 如果数组长度与指定长度不符，生成默认数组
+            if (nums.length !== length) {
+                nums = Array.from({length}, (_, i) => i + 1);
+                document.getElementById('circular-nums').value = nums.join(',');
+            }
+            
+            if (nums.length === 0) {
+                alert('请输入有效的数组');
+                return;
+            }
+            
+            const numsContainer = document.getElementById('circular-nums-container');
+            const dp1Container = document.getElementById('circular-dp1-container');
+            const dp2Container = document.getElementById('circular-dp2-container');
+            const stepsContainer = document.getElementById('circular-steps');
+            const resultContainer = document.getElementById('circular-result');
+            
+            numsContainer.innerHTML = '';
+            dp1Container.innerHTML = '';
+            dp2Container.innerHTML = '';
+            stepsContainer.innerHTML = '';
+            resultContainer.innerHTML = '';
+            
+            // 初始化数组可视化
+            nums.forEach((num, index) => {
+                const div = document.createElement('div');
+                div.className = 'num-item';
+                div.textContent = num;
+                div.id = `circular-num-${index}`;
+                numsContainer.appendChild(div);
+            });
+            
+            // 处理环形问题：分为两种情况
+            // 1. 不偷第一个房屋
+            // 2. 不偷最后一个房屋
+            
+            function robRange(start, end) {
+                const n = end - start + 1;
+                if (n === 0) return { amount: 0, selected: [], dp: [], selectedSteps: [] };
+                if (n === 1) return { amount: nums[start], selected: [start], dp: [nums[start]], selectedSteps: [[start]] };
+                
+                const dp = new Array(n);
+                const selectedSteps = new Array(n);
+                
+                dp[0] = nums[start];
+                selectedSteps[0] = [start];
+                
+                if (nums[start+1] > nums[start]) {
+                    dp[1] = nums[start+1];
+                    selectedSteps[1] = [start+1];
+                } else {
+                    dp[1] = nums[start];
+                    selectedSteps[1] = [start];
+                }
+                
+                for (let i = 2; i < n; i++) {
+                    if (dp[i-1] > dp[i-2] + nums[start+i]) {
+                        dp[i] = dp[i-1];
+                        selectedSteps[i] = [...selectedSteps[i-1]];
+                    } else {
+                        dp[i] = dp[i-2] + nums[start+i];
+                        selectedSteps[i] = [...selectedSteps[i-2], start+i];
+                    }
+                }
+                
+                return { amount: dp[n-1], selected: selectedSteps[n-1], dp: dp, selectedSteps: selectedSteps };
+            }
+            
+            const n = nums.length;
+            if (n === 1) {
+                document.getElementById('circular-num-0').classList.add('selected');
+                resultContainer.innerHTML = `<h3>结果</h3><p>最高金额：${nums[0]}</p><p>选择的房屋：[0]</p>`;
+                return;
+            }
+            
+            const case1 = robRange(0, n-2); // 不偷最后一个
+            const case2 = robRange(1, n-1); // 不偷第一个
+            
+            // 初始化DP数组可视化
+            for (let i = 0; i < case1.dp.length; i++) {
+                const div = document.createElement('div');
+                div.className = 'dp-item';
+                div.innerHTML = `<div>dp[${i}]</div><div class="dp-value">${case1.dp[i]}</div>`;
+                div.id = `circular-dp1-${i}`;
+                dp1Container.appendChild(div);
+            }
+            
+            for (let i = 0; i < case2.dp.length; i++) {
+                const div = document.createElement('div');
+                div.className = 'dp-item';
+                div.innerHTML = `<div>dp[${i}]</div><div class="dp-value">${case2.dp[i]}</div>`;
+                div.id = `circular-dp2-${i}`;
+                dp2Container.appendChild(div);
+            }
+            
+            // 动态展示过程
+            let step = 0;
+            let phase = 0; // 0: 情况1, 1: 情况2, 2: 结果
+            const interval = setInterval(() => {
+                if (phase === 0) {
+                    if (step < case1.dp.length) {
+                        // 高亮当前DP项
+                        if (step > 0) {
+                            document.getElementById(`circular-dp1-${step-1}`).classList.remove('active');
+                        }
+                        document.getElementById(`circular-dp1-${step}`).classList.add('active');
+                        
+                        // 高亮选中的房屋
+                        nums.forEach((_, index) => {
+                            document.getElementById(`circular-num-${index}`).classList.remove('selected');
+                        });
+                        case1.selectedSteps[step].forEach(index => {
+                            document.getElementById(`circular-num-${index}`).classList.add('selected');
+                        });
+                        
+                        // 添加步骤说明
+                        const stepDiv = document.createElement('div');
+                        stepDiv.className = 'step';
+                        stepDiv.innerHTML = `<strong>情况1 - 步骤 ${step+1}：</strong>计算dp[${step}] = ${case1.dp[step]}，选择的房屋：[${case1.selectedSteps[step].join(', ')}]`;
+                        stepsContainer.appendChild(stepDiv);
+                        
+                        step++;
+                    } else {
+                        step = 0;
+                        phase = 1;
+                        
+                        // 重置高亮
+                        case1.dp.forEach((_, i) => {
+                            document.getElementById(`circular-dp1-${i}`).classList.remove('active');
+                        });
+                    }
+                } else if (phase === 1) {
+                    if (step < case2.dp.length) {
+                        // 高亮当前DP项
+                        if (step > 0) {
+                            document.getElementById(`circular-dp2-${step-1}`).classList.remove('active');
+                        }
+                        document.getElementById(`circular-dp2-${step}`).classList.add('active');
+                        
+                        // 高亮选中的房屋
+                        nums.forEach((_, index) => {
+                            document.getElementById(`circular-num-${index}`).classList.remove('selected');
+                        });
+                        case2.selectedSteps[step].forEach(index => {
+                            document.getElementById(`circular-num-${index}`).classList.add('selected');
+                        });
+                        
+                        // 添加步骤说明
+                        const stepDiv = document.createElement('div');
+                        stepDiv.className = 'step';
+                        stepDiv.innerHTML = `<strong>情况2 - 步骤 ${step+1}：</strong>计算dp[${step}] = ${case2.dp[step]}，选择的房屋：[${case2.selectedSteps[step].join(', ')}]`;
+                        stepsContainer.appendChild(stepDiv);
+                        
+                        step++;
+                    } else {
+                        phase = 2;
+                    }
+                } else if (phase === 2) {
+                    clearInterval(interval);
+                    // 显示结果
+                    let maxAmount, selectedHouses;
+                    if (case1.amount > case2.amount) {
+                        maxAmount = case1.amount;
+                        selectedHouses = case1.selected;
+                    } else {
+                        maxAmount = case2.amount;
+                        selectedHouses = case2.selected;
+                    }
+                    
+                    // 高亮选中的房屋
+                    nums.forEach((_, index) => {
+                        document.getElementById(`circular-num-${index}`).classList.remove('selected');
+                    });
+                    selectedHouses.forEach(index => {
+                        document.getElementById(`circular-num-${index}`).classList.add('selected');
+                    });
+                    
+                    // 添加结果说明
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = 'step';
+                    resultDiv.innerHTML = `<strong>结果：</strong>选择情况${case1.amount > case2.amount ? '1' : '2'}，最高金额：${maxAmount}，选择的房屋：[${selectedHouses.join(', ')}]`;
+                    stepsContainer.appendChild(resultDiv);
+                    
+                    resultContainer.innerHTML = `<h3>结果</h3><p>最高金额：${maxAmount}</p><p>选择的房屋：[${selectedHouses.join(', ')}]</p>`;
+                }
+            }, 1000);
+        }
+        
+        // 树形结构打家劫舍
+        function runTreeRob() {
+            const length = parseInt(document.getElementById('tree-length').value);
+            const input = document.getElementById('tree-nums').value;
+            let values = input.split(',').map(val => val === 'null' ? null : Number(val)).filter(val => val !== undefined);
+            
+            // 如果节点数量与指定数量不符，生成默认树结构
+            if (values.length !== length) {
+                // 生成一个完全二叉树的默认结构
+                values = [];
+                for (let i = 0; i < length; i++) {
+                    values.push(i + 1);
+                }
+                document.getElementById('tree-nums').value = values.join(',');
+            }
+            
+            if (values.length === 0) {
+                alert('请输入有效的树结构');
+                return;
+            }
+            
+            const treeContainer = document.getElementById('tree-container');
+            const stepsContainer = document.getElementById('tree-steps');
+            const resultContainer = document.getElementById('tree-result');
+            
+            treeContainer.innerHTML = '';
+            stepsContainer.innerHTML = '';
+            resultContainer.innerHTML = '';
+            
+            // 构建二叉树
+            function buildTree(values) {
+                if (values.length === 0) return null;
+                
+                const root = { val: values[0], left: null, right: null };
+                const queue = [root];
+                let i = 1;
+                
+                while (queue.length > 0 && i < values.length) {
+                    const node = queue.shift();
+                    
+                    if (values[i] !== null) {
+                        node.left = { val: values[i], left: null, right: null };
+                        queue.push(node.left);
+                    }
+                    i++;
+                    
+                    if (i < values.length && values[i] !== null) {
+                        node.right = { val: values[i], left: null, right: null };
+                        queue.push(node.right);
+                    }
+                    i++;
+                }
+                
+                return root;
+            }
+            
+            const root = buildTree(values);
+            
+            // 绘制树
+            function drawTree(node, container) {
+                if (!node) return;
+                
+                const nodeDiv = document.createElement('div');
+                nodeDiv.className = 'tree-node';
+                nodeDiv.id = `tree-node-${node.val}`;
+                
+                const valueDiv = document.createElement('div');
+                valueDiv.className = 'tree-node-value';
+                valueDiv.textContent = node.val;
+                nodeDiv.appendChild(valueDiv);
+                
+                if (node.left || node.right) {
+                    const edgeDiv = document.createElement('div');
+                    edgeDiv.className = 'tree-edge';
+                    nodeDiv.appendChild(edgeDiv);
+                    
+                    const childrenDiv = document.createElement('div');
+                    childrenDiv.className = 'tree-children';
+                    
+                    drawTree(node.left, childrenDiv);
+                    drawTree(node.right, childrenDiv);
+                    
+                    nodeDiv.appendChild(childrenDiv);
+                }
+                
+                container.appendChild(nodeDiv);
+            }
+            
+            drawTree(root, treeContainer);
+            
+            // 树形DP
+            const traversalOrder = [];
+            
+            function robTree(node) {
+                if (!node) return { rob: 0, notRob: 0, selectedRob: [], selectedNotRob: [] };
+                
+                // 记录遍历顺序
+                traversalOrder.push(node.val);
+                
+                const left = robTree(node.left);
+                const right = robTree(node.right);
+                
+                // 偷当前节点
+                const rob = node.val + left.notRob + right.notRob;
+                const selectedRob = [node.val, ...left.selectedNotRob, ...right.selectedNotRob];
+                
+                // 不偷当前节点
+                const notRob = Math.max(left.rob, left.notRob) + Math.max(right.rob, right.notRob);
+                let selectedNotRob = [];
+                if (left.rob > left.notRob) {
+                    selectedNotRob = [...left.selectedRob];
+                } else {
+                    selectedNotRob = [...left.selectedNotRob];
+                }
+                if (right.rob > right.notRob) {
+                    selectedNotRob = [...selectedNotRob, ...right.selectedRob];
+                } else {
+                    selectedNotRob = [...selectedNotRob, ...right.selectedNotRob];
+                }
+                
+                return { rob, notRob, selectedRob, selectedNotRob };
+            }
+            
+            const result = robTree(root);
+            const maxAmount = Math.max(result.rob, result.notRob);
+            const selectedNodes = result.rob > result.notRob ? result.selectedRob : result.selectedNotRob;
+            
+            // 动态展示过程
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < traversalOrder.length) {
+                    const currentVal = traversalOrder[step];
+                    
+                    // 高亮当前节点
+                    traversalOrder.forEach(val => {
+                        const node = document.getElementById(`tree-node-${val}`);
+                        if (node) {
+                            node.querySelector('.tree-node-value').classList.remove('active');
+                        }
+                    });
+                    
+                    const currentNode = document.getElementById(`tree-node-${currentVal}`);
+                    if (currentNode) {
+                        currentNode.querySelector('.tree-node-value').classList.add('active');
+                    }
+                    
+                    // 添加步骤说明
+                    const stepDiv = document.createElement('div');
+                    stepDiv.className = 'step';
+                    stepDiv.innerHTML = `<strong>步骤 ${step+1}：</strong>遍历节点 ${currentVal}`;
+                    stepsContainer.appendChild(stepDiv);
+                    
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    
+                    // 高亮选中的节点
+                    traversalOrder.forEach(val => {
+                        const node = document.getElementById(`tree-node-${val}`);
+                        if (node) {
+                            node.querySelector('.tree-node-value').classList.remove('active');
+                        }
+                    });
+                    
+                    selectedNodes.forEach(val => {
+                        const node = document.getElementById(`tree-node-${val}`);
+                        if (node) {
+                            node.querySelector('.tree-node-value').classList.add('selected');
+                        }
+                    });
+                    
+                    // 添加结果说明
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = 'step';
+                    resultDiv.innerHTML = `<strong>结果：</strong>偷取的节点值：[${selectedNodes.join(', ')}]`;
+                    stepsContainer.appendChild(resultDiv);
+                    
+                    resultContainer.innerHTML = `<h3>结果</h3><p>最高金额：${maxAmount}</p><p>选择的节点值：[${selectedNodes.join(', ')}]</p>`;
+                }
+            }, 1000);
+        }
+        
+        // 最长递增子序列
+        function runLIS() {
+            const length = parseInt(document.getElementById('lis-length').value);
+            const input = document.getElementById('lis-nums').value;
+            let nums = input.split(',').map(Number).filter(n => !isNaN(n));
+            
+            // 如果数组长度与指定长度不符，生成默认数组
+            if (nums.length !== length) {
+                nums = Array.from({length}, (_, i) => Math.floor(Math.random() * 100));
+                document.getElementById('lis-nums').value = nums.join(',');
+            }
+            
+            if (nums.length === 0) {
+                alert('请输入有效的数组');
+                return;
+            }
+            
+            const numsContainer = document.getElementById('lis-nums-container');
+            const dpContainer = document.getElementById('lis-dp-container');
+            const stepsContainer = document.getElementById('lis-steps');
+            const resultContainer = document.getElementById('lis-result');
+            
+            numsContainer.innerHTML = '';
+            dpContainer.innerHTML = '';
+            stepsContainer.innerHTML = '';
+            resultContainer.innerHTML = '';
+            
+            // 初始化数组可视化
+            nums.forEach((num, index) => {
+                const div = document.createElement('div');
+                div.className = 'num-item';
+                div.textContent = num;
+                div.id = `lis-num-${index}`;
+                numsContainer.appendChild(div);
+            });
+            
+            // 动态规划计算
+            const n = nums.length;
+            const dp = new Array(n).fill(1);
+            const sequences = new Array(n).fill().map(() => []);
+            
+            for (let i = 0; i < n; i++) {
+                sequences[i] = [nums[i]];
+                for (let j = 0; j < i; j++) {
+                    if (nums[i] > nums[j] && dp[i] < dp[j] + 1) {
+                        dp[i] = dp[j] + 1;
+                        sequences[i] = [...sequences[j], nums[i]];
+                    }
+                }
+            }
+            
+            // 初始化DP数组可视化
+            for (let i = 0; i < n; i++) {
+                const div = document.createElement('div');
+                div.className = 'dp-item';
+                div.innerHTML = `<div>dp[${i}]</div><div class="dp-value">${dp[i]}</div>`;
+                div.id = `lis-dp-${i}`;
+                dpContainer.appendChild(div);
+            }
+            
+            // 找到最长递增子序列
+            let maxLength = Math.max(...dp);
+            let longestSequence = [];
+            for (let i = 0; i < n; i++) {
+                if (dp[i] === maxLength) {
+                    longestSequence = sequences[i];
+                    break;
+                }
+            }
+            
+            // 动态展示过程
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < n) {
+                    // 高亮当前DP项
+                    if (step > 0) {
+                        document.getElementById(`lis-dp-${step-1}`).classList.remove('active');
+                    }
+                    document.getElementById(`lis-dp-${step}`).classList.add('active');
+                    
+                    // 高亮当前递增子序列
+                    nums.forEach((_, index) => {
+                        document.getElementById(`lis-num-${index}`).classList.remove('selected');
+                    });
+                    sequences[step].forEach((num, idx) => {
+                        const index = nums.indexOf(num);
+                        if (index !== -1) {
+                            document.getElementById(`lis-num-${index}`).classList.add('selected');
+                        }
+                    });
+                    
+                    // 添加步骤说明
+                    const stepDiv = document.createElement('div');
+                    stepDiv.className = 'step';
+                    stepDiv.innerHTML = `<strong>步骤 ${step+1}：</strong>计算dp[${step}] = ${dp[step]}，当前最长递增子序列：[${sequences[step].join(', ')}]`;
+                    stepsContainer.appendChild(stepDiv);
+                    
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    // 高亮最长递增子序列
+                    nums.forEach((_, index) => {
+                        document.getElementById(`lis-num-${index}`).classList.remove('selected');
+                    });
+                    longestSequence.forEach((num, idx) => {
+                        const index = nums.indexOf(num);
+                        if (index !== -1) {
+                            document.getElementById(`lis-num-${index}`).classList.add('selected');
+                        }
+                    });
+                    
+                    // 显示最终结果
+                    resultContainer.innerHTML = `<h3>结果</h3><p>最长递增子序列长度：${maxLength}</p><p>最长递增子序列：[${longestSequence.join(', ')}]</p>`;
+                }
+            }, 1000);
+        }
+        
+        // 页面加载时初始化演示
+        window.onload = function() {
+            runBasicRob();
+            runCircularRob();
+            runTreeRob();
+            runLIS();
+        };
+    </script>
+</body>
+</html>

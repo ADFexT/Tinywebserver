@@ -51,11 +51,12 @@ int main(int argc, char* argv[]) {
         processor.start();
 
         std::cout << "Reactor Web Server started\n"
+                  << "  config  : " << config.configFile << "\n"
                   << "  port    : " << config.port << "\n"
                   << "  workers : " << config.workers << "\n"
                   << "  root    : " << config.docRoot << "\n"
                   << "  db      : " << config.dbHost << ':' << config.dbPort
-                  << '/' << config.dbName << "\n";
+                  << '/' << config.dbName << " (user: " << config.dbUser << ")\n";
         std::cout << "Press Ctrl+C to stop..." << std::endl;
 
         while (g_running) {

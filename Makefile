@@ -17,15 +17,24 @@ SERVER_SRCS = \
 	src/DbWriter.cpp \
 	src/ServerConfig.cpp
 
+SERVER_OBJS = $(SERVER_SRCS:.cpp=.o)
+SERVER_DEPS = $(SERVER_SRCS:.cpp=.d)
+
 .PHONY: all server client clean
 
 all: server client
 
-server: $(SERVER_SRCS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
+server: $(SERVER_OBJS)
+	$(CXX) -o $@ $^ $(LDFLAGS)
 
 client: test_client/client.cpp
-	$(CXX) $(CXXFLAGS) -o $@ $< $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) -o $@ $< -pthread
+
+# 编译规则 + 自动生成头文件依赖
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(SERVER_DEPS)
 
 clean:
-	rm -f server client
+	rm -f server client src/*.o src/*.d
