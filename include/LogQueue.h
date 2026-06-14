@@ -14,6 +14,7 @@ public:
     void push(LogEntry entry);
     bool trypop(LogEntry& entry);
     bool waitPop(LogEntry& entry, int timeoutMs);
+    void stop();
     size_t size() const;
     uint64_t dropped() const;
 
@@ -23,4 +24,5 @@ private:
     std::queue<LogEntry> queue_;
     size_t maxSize_;
     std::atomic<uint64_t> dropped_{0};
+    std::atomic<bool> stopped_{false};
 };

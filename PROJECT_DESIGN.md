@@ -1,9 +1,10 @@
 # Reactor Web Server — 项目设计文档
 
-**版本：** v1.0  
+**版本：** v1.1  
 **日期：** 2026-06-14  
-**状态：** Phase 1–3 已实现（2026-06-14）  
-**基于：** 现有主从 Reactor 网络框架（Echo 服务器）
+**状态：** Phase 1–3 ✅ 已完成 | 优雅退出修复 ✅ | Phase 4 待规划  
+**基于：** 现有主从 Reactor 网络框架（Echo 服务器）  
+**关联：** [PROJECT_CHANGELOG.md](PROJECT_CHANGELOG.md) — 完整问题修复记录
 
 ---
 
@@ -33,11 +34,11 @@
 - `ThreadSafeQueue`：连接分发队列（基于 `mutex` + `eventfd`）
 - `ConnectionProcessor`：从 Reactor，多 Worker 线程处理读写事件
 
-现有业务为 **Echo 回显**，需在不变更网络 I/O 骨架的前提下，扩展为：
+现有业务为 **Echo 回显**，已在不变更网络 I/O 骨架的前提下，扩展为：
 
-1. **静态 Web 服务**：将本地 HTML/CSS/JS/图片 作为资源提供给浏览器访问
-2. **访问日志持久化**：记录每次 HTTP 请求的 IP、端口、路径、时间等信息
-3. **错误日志持久化**：记录系统运行与访问过程中的异常事件
+1. ✅ **静态 Web 服务**：将本地 HTML/CSS/JS/图片 作为资源提供给浏览器访问
+2. ✅ **访问日志持久化**：记录每次 HTTP 请求的 IP、端口、路径、时间等信息
+3. ✅ **错误日志持久化**：记录系统运行与访问过程中的异常事件
 
 ### 1.2 项目定位
 
@@ -55,26 +56,26 @@
 
 ### 2.1 功能目标
 
-| 编号 | 功能 | 优先级 |
-|------|------|--------|
-| F1 | 浏览器通过 HTTP 访问本地 `www/` 目录下的静态资源 | P0 |
-| F2 | 每次 HTTP 请求写入 `access_log` 表 | P0 |
-| F3 | 系统/访问异常写入 `error_log` 表 | P0 |
-| F4 | 支持常见 MIME 类型（html/css/js/png/jpg 等） | P1 |
-| F5 | 404/403 等错误页返回 | P1 |
-| F6 | 命令行配置（端口、文档根目录、DB 连接） | P2 |
-| F7 | HTTP Keep-Alive | P3 |
-| F8 | sendfile 零拷贝发送大文件 | P3 |
+| 编号 | 功能 | 优先级 | 状态 |
+|------|------|--------|------|
+| F1 | 浏览器通过 HTTP 访问本地 `sites/` 目录下的静态资源 | P0 | ✅ |
+| F2 | 每次 HTTP 请求写入 `access_log` 表 | P0 | ✅ |
+| F3 | 系统/访问异常写入 `error_log` 表 | P0 | ✅ |
+| F4 | 支持常见 MIME 类型（html/css/js/png/jpg 等） | P1 | ✅ |
+| F5 | 404/403 等错误页返回 | P1 | ✅ |
+| F6 | 配置文件 + 命令行参数（端口、文档根目录、DB 连接） | P2 | ✅ |
+| F7 | HTTP Keep-Alive | P3 | ❌ |
+| F8 | sendfile 零拷贝发送大文件 | P3 | ❌ |
 
 ### 2.2 非功能目标
 
-| 编号 | 目标 | 指标 |
-|------|------|------|
-| NF1 | Worker 线程不被 DB I/O 阻塞 | DB 写入异步化，Worker 仅入队 |
-| NF2 | 路径安全 | 拒绝 `../` 路径穿越 |
-| NF3 | SQL 安全 | 使用 Prepared Statement，禁止字符串拼接 |
-| NF4 | 优雅退出 | Ctrl+C 后 flush 日志队列再退出 |
-| NF5 | 可观测 | stderr 保留关键错误，DB 持久化全量日志 |
+| 编号 | 目标 | 指标 | 状态 |
+|------|------|------|------|
+| NF1 | Worker 线程不被 DB I/O 阻塞 | DB 写入异步化，Worker 仅入队 | ✅ |
+| NF2 | 路径安全 | 拒绝 `../` 路径穿越 | ✅ |
+| NF3 | SQL 安全 | 使用 Prepared Statement，禁止字符串拼接 | ✅ |
+| NF4 | 优雅退出 | Ctrl+C 后 flush 日志队列再退出 | ✅ (v1.1 修复) |
+| NF5 | 可观测 | stderr 保留关键错误，DB 持久化全量日志 | ✅ |
 
 ### 2.3 设计约束
 
@@ -201,47 +202,54 @@ graph TD
 
 ```
 Reactor/
-├── include/                        # 头文件
-│   ├── ThreadSafeQueue.h           # [已有] 连接分发队列
-│   ├── ConnectionReceiver.h        # [已有] 主 Reactor
-│   ├── ConnectionProcessor.h       # [已有→改造] 从 Reactor + HTTP 处理
-│   ├── ServerConfig.h              # [新增] 配置项
-│   ├── HttpParser.h                # [新增] HTTP 请求解析
-│   ├── HttpResponse.h              # [新增] HTTP 响应构建
-│   ├── StaticFileService.h         # [新增] 静态资源服务
-│   ├── MimeType.h                  # [新增] MIME 类型映射
-│   ├── LogRecord.h                 # [新增] 日志数据结构
-│   ├── LogQueue.h                  # [新增] 日志队列
-│   ├── AccessLogger.h              # [新增] 访问日志采集
-│   ├── ErrorLogger.h               # [新增] 错误日志采集
-│   ├── MySqlPool.h                 # [新增] MySQL 连接池
-│   └── DbWriter.h                  # [新增] 异步写库
-├── src/
-│   ├── main.cpp                    # [已有→改造] 启动入口
-│   ├── ConnectionReceiver.cpp      # [已有] 不变
-│   ├── ConnectionProcessor.cpp     # [已有→改造] Echo → HTTP
-│   ├── HttpParser.cpp              # [新增]
-│   ├── HttpResponse.cpp            # [新增]
-│   ├── StaticFileService.cpp       # [新增]
-│   ├── MimeType.cpp                # [新增]
-│   ├── LogQueue.cpp                # [新增]
-│   ├── AccessLogger.cpp            # [新增]
-│   ├── ErrorLogger.cpp             # [新增]
-│   ├── MySqlPool.cpp               # [新增]
-│   └── DbWriter.cpp                # [新增]
-├── www/                            # [新增] 静态资源根目录
+├── include/                        # 头文件 (14 个)
+│   ├── ThreadSafeQueue.h           # 连接分发队列 (mutex + eventfd)
+│   ├── ConnectionReceiver.h        # 主 Reactor
+│   ├── ConnectionProcessor.h       # 从 Reactor + HTTP 处理
+│   ├── ServerConfig.h              # 配置项（文件 + 命令行）
+│   ├── HttpParser.h                # HTTP GET 请求解析
+│   ├── HttpResponse.h              # HTTP 响应构建 (含 buildErrorPage)
+│   ├── StaticFileService.h         # 静态资源服务 + 路径安全
+│   ├── MimeType.h                  # MIME 类型映射
+│   ├── LogRecord.h                 # 日志数据结构 (union)
+│   ├── LogQueue.h                  # 日志队列 (cv, 含 stop 信号)
+│   ├── AccessLogger.h              # 访问日志采集
+│   ├── ErrorLogger.h               # 错误日志采集
+│   ├── MySqlPool.h                 # MySQL 连接池（单连接）
+│   └── DbWriter.h                  # 异步写库线程
+├── src/                            # 源文件 (14 个)
+│   ├── main.cpp                    # 入口 + 信号处理
+│   ├── ConnectionReceiver.cpp      # 主 Reactor (独立 stopfd)
+│   ├── ConnectionProcessor.cpp     # 从 Reactor + HTTP 业务
+│   ├── HttpParser.cpp              # HTTP 请求行/Header 解析
+│   ├── HttpResponse.cpp            # 200/400/403/404/500 响应
+│   ├── StaticFileService.cpp       # 文件读取 + 路径安全校验
+│   ├── MimeType.cpp                # 扩展名→Content-Type 映射
+│   ├── LogQueue.cpp                # 有界队列 + stop 通知
+│   ├── AccessLogger.cpp            # 访问日志构造→入队
+│   ├── ErrorLogger.cpp             # 错误日志构造→入队+stderr
+│   ├── MySqlPool.cpp               # lazy connect / reconnect
+│   ├── DbWriter.cpp                # Prepared Statement INSERT
+│   └── ServerConfig.cpp            # 配置解析（文件 + 参数覆盖）
+├── sites/                          # 静态资源根目录 (docRoot)
 │   ├── index.html
 │   ├── css/
 │   ├── js/
 │   └── images/
+├── www/                            # 备用静态资源
 ├── sql/
-│   └── init.sql                    # [新增] 建库建表脚本
+│   └── init.sql                    # access_log + error_log 建表
 ├── test_client/
-│   └── client.cpp                  # [已有] Echo 压测（保留作网络层测试）
-├── CMakeLists.txt                  # [新增] 构建配置
-├── PROJECT_DESIGN.md               # 本文档
-├── PROJECT_REVIEW.md               # 已有审查文档
-└── BUGFIX_REPORT.md                # 已有修复报告
+│   └── client.cpp                  # Echo 压测客户端
+├── CMakeLists.txt                  # CMake 构建
+├── Makefile                        # Make 构建（含 .d 依赖生成）
+├── server.conf.example             # 配置文件模板
+├── server.conf                     # 实际配置文件（gitignore）
+├── README.md                       # 用户文档
+├── PROJECT_DESIGN.md               # 本文档（设计文档）
+├── PROJECT_CHANGELOG.md            # 问题完善过程记录
+├── PROJECT_REVIEW.md               # 审查文档（已整合到 CHANGELOG）
+└── BUGFIX_REPORT.md                # 修复报告（已整合到 CHANGELOG）
 ```
 
 ---
@@ -368,29 +376,36 @@ flowchart LR
 ```cpp
 struct connection {
     int fd;
-    std::string ip;
     int port;
+    std::string ip;
     std::string readbuffer;
     std::string writebuffer;
     bool writePending = false;
-
-    // 新增 HTTP 相关
-    enum State { WAIT_HEADER, SEND_RESPONSE, CLOSING } state;
+    bool requestProcessed = false;   // 已解析 HTTP 请求
+    bool responseComplete = false;   // 已写完响应
     int64_t requestStartMs = 0;
     std::string currentMethod;
     std::string currentPath;
     int responseStatusCode = 0;
     size_t responseBodySize = 0;
+
+    connection(int _fd, std::string _ip, int _port);
 };
 
 class ConnectionProcessor {
-    // 新增依赖注入
-    StaticFileService& staticFiles_;
+    ThreadSafeQueue<clientInfo>& queue_;
+    StaticFileService& staticFiles_;    // 依赖注入
     AccessLogger& accessLogger_;
     ErrorLogger& errorLogger_;
-    // ... 其余不变
+    int threadNum_;
+    std::vector<std::thread> threads_;
+    std::atomic<bool> running_;
+    std::vector<int> workerepollfds_;
+    std::vector<std::unordered_map<int, std::unique_ptr<connection>>> connections_;
 };
 ```
+
+> **与设计时的差异**：去掉了 `enum State`，改用 `requestProcessed` / `responseComplete` 两个布尔值流转状态，更简洁直接。
 
 #### 实现逻辑图 — Worker 主循环
 
@@ -758,10 +773,12 @@ class LogQueue {
     std::condition_variable cv_;
     size_t maxSize_;          // 默认 10000
     std::atomic<uint64_t> dropped_{0};
+    std::atomic<bool> stopped_{false};   // v1.1: 优雅退出快速唤醒
 public:
     void push(LogEntry entry);           // 满则丢弃 + dropped_++
     bool trypop(LogEntry& entry);
-    bool waitPop(LogEntry& entry, int timeoutMs);  // DbWriter 使用
+    bool waitPop(LogEntry& entry, int timeoutMs);  // 谓词检查 stopped_
+    void stop();                         // v1.1: 通知 cv 立即结束等待
     size_t size() const;
 };
 ```
@@ -778,13 +795,20 @@ flowchart TD
     end
 
     subgraph pop_flow["waitPop — DbWriter 调用"]
-        W1[加锁] --> W2{queue 非空?}
+        W1[加锁] --> W2{stopped_ 或 queue 非空?}
         W2 -->|否| WAIT[cv_.wait_for timeout]
         WAIT --> W2
-        W2 -->|是| POP[出队 LogEntry]
-        POP --> W3[解锁 return true]
+        W2 -->|是| W3{queue 非空?}
+        W3 -->|否| RET_FALSE[被 stop 唤醒<br/>return false]
+        W3 -->|是| POP[出队 LogEntry<br/>return true]
+    end
+
+    subgraph stop_flow["stop — DbWriter::stop 调用"]
+        S1[stopped_ = true] --> S2[cv_.notify_all<br/>立即唤醒 waitPop]
     end
 ```
+
+> **v1.1 变更**：原 `waitPop` 谓词仅检查 `!queue_.empty()`，导致 `DbWriter::stop()` 后线程最长阻塞 500ms 才退出。新增 `stopped_` 标志与 `stop()` 方法，通过 `cv_.notify_all()` 实现毫秒级唤醒。
 
 ---
 
@@ -804,7 +828,7 @@ flowchart TD
 flowchart TD
     START([start]) --> CONNECT[MySqlPool.acquire]
     CONNECT --> CONN_OK{连接成功?}
-    CONN_OK -->|否| ERR[error 日志到 stderr<br/>sleep 重试]
+    CONN_OK -->|否| ERR[error 日志到 stderr<br/>100ms×20 可中断轮询重试]
     ERR --> CONNECT
 
     CONN_OK -->|是| LOOP{running?}
@@ -819,7 +843,7 @@ flowchart TD
     INSERT_A --> OK{INSERT 成功?}
     INSERT_E --> OK
     OK -->|是| LOOP
-    OK -->|否| RECONNECT[MySqlPool.reconnect<br/>重试 INSERT 一次]
+    OK -->|否| RECONNECT[MySqlPool.reconnect<br/>可中断等待 + 重试 INSERT]
     RECONNECT --> LOOP
 
     LOOP -->|否| DRAIN[drain 剩余队列]
@@ -870,33 +894,38 @@ flowchart TD
 #### 职责
 
 - 集中管理配置项
-- 首版支持硬编码 + 命令行参数
+- 支持**配置文件**（`key=value` 格式）+ **命令行参数**覆盖（命令行优先）
 
 #### 配置项
 
-| 参数 | 默认值 | 说明 |
-|------|--------|------|
-| `--port` | 8888 | 监听端口 |
-| `--workers` | 4 | Worker 线程数 |
-| `--root` | `./www` | 静态资源根目录 |
-| `--db-host` | 127.0.0.1 | MySQL 地址 |
-| `--db-port` | 3306 | MySQL 端口 |
-| `--db-user` | root | MySQL 用户名 |
-| `--db-pass` | "" | MySQL 密码 |
-| `--db-name` | reactor_web | 数据库名 |
-| `--log-queue-size` | 10000 | 日志队列上限 |
+| 参数 | 配置文件键 | 默认值 | 说明 |
+|------|-----------|--------|------|
+| `port` | `port` | 8888 | 监听端口 |
+| `workers` | `workers` | 4 | Worker 线程数 |
+| `docRoot` | `doc_root` | `./sites` | 静态资源根目录 |
+| `dbHost` | `db_host` | 127.0.0.1 | MySQL 地址 |
+| `dbPort` | `db_port` | 3306 | MySQL 端口 |
+| `dbUser` | `db_user` | root | MySQL 用户名 |
+| `dbPassword` | `db_password` | (空) | MySQL 密码 |
+| `dbName` | `db_name` | reactor_web | 数据库名 |
+| `logQueueSize` | `log_queue_size` | 10000 | 日志队列上限 |
+
+> **与设计时差异**：默认文档根目录从 `./www` 改为 `./sites`；增加配置文件 `server.conf` 支持，命令行参数用于覆盖配置项。
 
 #### 实现逻辑图
 
 ```mermaid
 flowchart TD
-    START([main argc argv]) --> DEFAULT[设置默认值]
-    DEFAULT --> PARSE[解析命令行参数]
-    PARSE --> VALIDATE[校验 port/workers/root 合法性]
+    START([ServerConfig::parse]) --> DEFAULT[设置默认值]
+    DEFAULT --> FILE{配置文件存在?}
+    FILE -->|是| LOAD[loadFromFile<br/>逐行解析 key=value]
+    FILE -->|否| CMDLINE
+    LOAD --> CMDLINE[解析命令行参数<br/>--key value]
+    CMDLINE --> MERGE[命令行值覆盖配置文件值]
+    MERGE --> VALIDATE[校验 port/workers/root 合法性]
     VALIDATE --> OK{通过?}
     OK -->|否| USAGE[打印用法 exit 1]
-    OK -->|是| BUILD[构造 ServerConfig 对象]
-    BUILD --> INJECT[注入到各模块构造函数]
+    OK -->|是| RETURN([return ServerConfig])
 ```
 
 ---
@@ -926,9 +955,9 @@ flowchart TD
     WAIT -->|是| SLEEP[sleep 1s]
     SLEEP --> WAIT
 
-    WAIT -->|否 SIGINT| STOP_RECV[receiver.stop]
-    STOP_RECV --> STOP_PROC[processor.stop]
-    STOP_PROC --> STOP_DB[dbWriter.stop<br/>flush 剩余日志]
+    WAIT -->|否 SIGINT| STOP_RECV[receiver.stop<br/>写 stopfd 唤醒]
+    STOP_RECV --> STOP_PROC[processor.stop<br/>逐次写 eventfd 唤醒所有 Worker]
+    STOP_PROC --> STOP_DB[dbWriter.stop<br/>LogQueue.stop 立即唤醒<br/>drain 剩余日志 flush]
     STOP_DB --> EXIT([exit 0])
 ```
 
@@ -1130,13 +1159,15 @@ DbWriter.run
 
 ### 8.2 ConnectionProcessor 改造要点
 
-| 位置 | 现有行为 | 改造后行为 |
-|------|----------|------------|
-| 构造函数 | 仅接收 queue + threadNum | 额外注入 StaticFileService、AccessLogger、ErrorLogger |
-| `connection` 结构体 | 仅 read/write buffer | 增加 HTTP 状态、计时、路径字段 |
-| `handleClientEvent` EPOLLIN | Echo 回显 | HTTP 解析 → 静态服务 → 响应构建 → 日志 |
-| `handleClientEvent` 错误分支 | fprintf + close | 额外 errorLogger.log |
-| `handleNewConnections` 失败 | fprintf + close | 额外 errorLogger.log |
+| 位置 | Echo 阶段 | HTTP 改造后 (实际) |
+|------|-----------|---------------------|
+| 构造函数 | 仅接收 queue + threadNum | 额外注入 StaticFileService、AccessLogger、ErrorLogger ✅ |
+| `connection` 结构体 | 仅 read/write buffer | 增加 HTTP 状态、计时、路径字段；`requestProcessed`/`responseComplete` 布尔流转 ✅ |
+| `handleClientEvent` EPOLLIN | Echo 回显 | HTTP 解析 → 静态服务 → 响应构建 → 日志 ✅ |
+| `handleClientEvent` 错误分支 | fprintf + close | 额外 errorLogger.log ✅ |
+| `handleNewConnections` 失败 | fprintf + close | 额外 errorLogger.log ✅ |
+| `closeConnection` | 分散 close+erase | 统一 `epoll_ctl(DEL) → close → erase` ✅ |
+| `stop()` | 推送空 clientInfo | 逐次写 eventfd + sleep 唤醒所有 Worker ✅ (v1.1) |
 
 ---
 
@@ -1184,62 +1215,65 @@ g++ -std=c++17 -pthread -o server \
 
 ### 9.3 验证方式
 
-| 验证项 | 方法 | 预期 |
-|--------|------|------|
-| 静态页面 | 浏览器访问 `http://127.0.0.1:8888/` | 显示 index.html |
-| CSS/JS | 访问 `/css/style.css` | 正确 MIME，页面样式生效 |
-| 404 | 访问 `/notexist.html` | 404 页面 + access_log 有记录 |
-| 路径穿越 | 访问 `/../../etc/passwd` | 403 + error_log 有 PATH_TRAVERSAL |
-| 访问日志 | `SELECT * FROM access_log ORDER BY id DESC LIMIT 5` | 有 IP、路径、时间 |
-| 错误日志 | `SELECT * FROM error_log ORDER BY id DESC LIMIT 5` | 异常场景有记录 |
-| 优雅退出 | Ctrl+C | 服务停止，剩余日志 flush 到 DB |
+| 验证项 | 方法 | 预期 | 状态 |
+|--------|------|------|------|
+| 静态页面 | 浏览器访问 `http://127.0.0.1:8888/` | 显示 index.html | ✅ |
+| CSS/JS | 访问 `/css/style.css` | 正确 MIME，页面样式生效 | ✅ |
+| 404 | 访问 `/notexist.html` | 404 页面 + access_log 有记录 | ✅ |
+| 路径穿越 | 访问 `/../../etc/passwd` | 403 + error_log 有 PATH_TRAVERSAL | ✅ |
+| 访问日志 | `SELECT * FROM access_log ORDER BY id DESC LIMIT 5` | 有 IP、路径、时间 | ✅ |
+| 错误日志 | `SELECT * FROM error_log ORDER BY id DESC LIMIT 5` | 异常场景有记录 | ✅ |
+| 优雅退出 | Ctrl+C | 1 秒内所有线程退出，剩余日志 flush 到 DB | ✅ v1.1 |
 
 ---
 
 ## 10. 实施阶段
 
-### Phase 1 — 静态 HTTP 服务（预计 2 天）
+### Phase 1 — 静态 HTTP 服务 ✅ 已完成 (2026-06-14)
 
 ```
 [x] 现有 Reactor 网络层（已完成）
-[ ] HttpParser — GET 请求解析
-[ ] HttpResponse — 响应构建
-[ ] StaticFileService — 文件服务 + 路径安全
-[ ] MimeType — 类型映射
-[ ] 改造 ConnectionProcessor — Echo → HTTP
-[ ] www/index.html 测试页
+[x] HttpParser — GET 请求解析
+[x] HttpResponse — 响应构建 (含 buildErrorPage)
+[x] StaticFileService — 文件服务 + 路径安全
+[x] MimeType — 类型映射
+[x] 改造 ConnectionProcessor — Echo → HTTP
+[x] sites/index.html 测试页
 ```
 
-**里程碑：** 浏览器可访问静态 HTML，不涉及数据库。
-
-### Phase 2 — MySQL 日志持久化（预计 2 天）
+### Phase 2 — MySQL 日志持久化 ✅ 已完成 (2026-06-14)
 
 ```
-[ ] sql/init.sql 建表
-[ ] LogRecord / LogQueue
-[ ] AccessLogger / ErrorLogger
-[ ] MySqlPool
-[ ] DbWriter — Prepared Statement INSERT
-[ ] 改造 main.cpp — 启动 DbWriter
-[ ] ConnectionProcessor 各路径打点
+[x] sql/init.sql 建表
+[x] LogRecord / LogQueue
+[x] AccessLogger / ErrorLogger
+[x] MySqlPool
+[x] DbWriter — Prepared Statement INSERT
+[x] 改造 main.cpp — 启动 DbWriter
+[x] ConnectionProcessor 各路径打点
 ```
 
-**里程碑：** 每次访问和异常均持久化到 MySQL。
-
-### Phase 3 — 工程化（预计 1 天）
+### Phase 3 — 工程化 ✅ 已完成 (2026-06-14)
 
 ```
-[ ] ServerConfig — 命令行参数
-[ ] CMakeLists.txt
-[ ] README.md
-[ ] 完整错误码覆盖
-[ ] 优雅退出 flush
-[ ] 基础压测验证
+[x] ServerConfig — 配置文件 + 命令行参数
+[x] CMakeLists.txt + Makefile
+[x] README.md
+[x] 完整错误码覆盖
+[x] 优雅退出 (v1.1 修复多 Worker 死锁 + DbWriter 立即唤醒)
+[x] 基础压测验证
 ```
 
-**里程碑：** 项目可构建、可配置、可部署。
+### Phase 3.5 — 优雅退出修复 ✅ 已完成 (2026-06-14)
 
-### Phase 4 — 优化（可选）
+```
+[x] ConnectionProcessor::stop() 共享 eventfd 多 Worker 死锁修复
+[x] LogQueue 增加 stopped_ 标志 + stop() 方法
+[x] DbWriter 可中断重试轮询 (替代 sleep)
+[x] PROJECT_CHANGELOG.md 完整记录
+```
+
+### Phase 4 — 优化（待规划）
 
 ```
 [ ] HTTP Keep-Alive
@@ -1247,37 +1281,50 @@ g++ -std=c++17 -pthread -o server \
 [ ] 日志批量 INSERT
 [ ] 文件内容缓存
 [ ] Worker 独立 stopfd / 惊群优化
+[ ] 连接分发 round-robin / 按负载均衡
+[ ] findThreadId epollfd→id 哈希表缓存
 [ ] Server 顶层类封装
+[ ] TCP Keepalive + 连接超时
+[ ] 最大连接数限制 + EMFILE 保护
 ```
 
 ---
 
 ## 11. 风险与对策
 
-| 风险 | 影响 | 对策 |
-|------|------|------|
-| Worker 线程同步写 DB | 阻塞 epoll，吞吐量骤降 | DbWriter 异步写库，Worker 仅 push |
-| MySQL 宕机 | 日志丢失 | LogQueue 缓冲 + stderr 兜底 + 重连机制 |
-| 日志队列无限增长 | OOM | 设 maxSize，满则丢弃并计数 |
-| 路径穿越攻击 | 泄露系统文件 | resolvePath + isPathSafe 双重校验 |
-| SQL 注入 | 数据库被攻击 | Prepared Statement，禁止拼接 SQL |
-| 大文件读入内存 | 内存占用高 | Phase 4 改用 sendfile |
-| 共享 eventfd 惊群 | CPU 浪费 | 现有问题，Phase 4 优化，不阻塞主功能 |
-| Windows 无法编译 | 开发机不可运行 | 文档声明 Linux only，WSL 开发 |
+| 风险 | 影响 | 对策 | 状态 |
+|------|------|------|------|
+| Worker 线程同步写 DB | 阻塞 epoll，吞吐量骤降 | DbWriter 异步写库，Worker 仅 push | ✅ 已规避 |
+| MySQL 宕机 | 日志丢失 | LogQueue 缓冲 + stderr 兜底 + 可中断重连 | ✅ 已实现 |
+| 日志队列无限增长 | OOM | 设 maxSize，满则丢弃并计数 | ✅ 已实现 |
+| 路径穿越攻击 | 泄露系统文件 | resolvePath + isPathSafe 双重校验 | ✅ 已实现 |
+| SQL 注入 | 数据库被攻击 | Prepared Statement，禁止拼接 SQL | ✅ 已实现 |
+| **共享 eventfd 关闭死锁** | **Ctrl+C 无法关停** | **逐次写 eventfd + sleep 唤醒所有 Worker** | ✅ v1.1 修复 |
+| **DbWriter stop 延迟** | **退出最长滞后 2.5s** | **LogQueue.stop() notify_all + 可中断重试** | ✅ v1.1 修复 |
+| 共享 eventfd 惊群 | CPU 浪费 | Phase 4 Worker 独立 stopfd | ❌ 待优化 |
+| 大文件读入内存 | 内存占用高 | Phase 4 改用 sendfile | ❌ 待优化 |
+| Windows 无法编译 | 开发机不可运行 | 文档声明 Linux only，WSL 开发 | ✅ 已声明 |
 
 ---
 
-## 附录 A — 现有代码改造对照表
+## 附录 A — 代码变更对照表
 
 | 文件 | 操作 | 说明 |
 |------|------|------|
-| `include/ConnectionProcessor.h` | 改造 | 新增 HTTP 依赖注入、connection 字段 |
-| `src/ConnectionProcessor.cpp` | 改造 | handleClientEvent 核心重写 |
-| `src/main.cpp` | 改造 | 初始化新模块、启动/停止 DbWriter |
+| `include/ThreadSafeQueue.h` | 修改 | clientInfo 移动语义（禁用拷贝，转移 fd 所有权） |
 | `include/ConnectionReceiver.h` | 保留 | 无改动 |
-| `src/ConnectionReceiver.cpp` | 保留 | 无改动 |
-| `include/ThreadSafeQueue.h` | 保留 | 无改动 |
-| 其余 10+ 文件 | 新增 | 见 §4 目录结构 |
+| `include/ConnectionProcessor.h` | 改造 | 新增 HTTP 依赖注入、connection 字段、closeConnection/findThreadId |
+| `src/ConnectionReceiver.cpp` | 修改 | 补充 strerror(errno) 错误日志 |
+| `src/ConnectionProcessor.cpp` | 多次改造 | handleClientEvent HTTP 核心重写；stop() v1.1 逐次唤醒修复 |
+| `src/main.cpp` | 改造 | 初始化 HTTP/DB 模块、信号处理改为原子标志位 |
+| `src/LogQueue.cpp` | 新增→修改 | v1.1 增加 stop 信号机制 |
+| `src/DbWriter.cpp` | 新增→修改 | v1.1 sleep→可中断轮询 |
+| `include/HttpParser.h` 等 10 文件 | 新增 | HTTP 层 + 日志层 + DB 层 |
+| `include/ServerConfig.h` | 新增 | 配置文件 + 命令行解析 |
+| `sql/init.sql` | 新增 | 建库建表 |
+| `CMakeLists.txt` / `Makefile` | 新增 | 双构建系统 |
+| `README.md` | 新增 | 用户文档 |
+| `PROJECT_CHANGELOG.md` | 新增 | v1.1 问题完善过程记录 |
 
 ---
 
@@ -1298,4 +1345,4 @@ g++ -std=c++17 -pthread -o server \
 
 ---
 
-*本文档为 Reactor Web Server 的完整设计方案，后续实施以 Phase 1 → 2 → 3 顺序推进。每完成一个 Phase 应更新本文档状态并补充实际接口变更记录。*
+*本文档为 Reactor Web Server 的完整设计文档。Phase 1–3 及 v1.1 优雅退出修复已全部完成。后续 Phase 4 优化项待规划。实际接口与实现细节变更见 [PROJECT_CHANGELOG.md](PROJECT_CHANGELOG.md)。*

@@ -9,7 +9,7 @@ doc_root=./sites
 db_host=127.0.0.1
 db_port=3306
 db_user=test01
-db_password=your_password_here
+db_password=your_password_here237654
 db_name=reactor_web
 
 log_queue_size=10000

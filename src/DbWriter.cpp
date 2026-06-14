@@ -5,6 +5,7 @@
 #include <ctime>
 #include <iomanip>
 #include <sstream>
+#include <thread>
 #include <unistd.h>
 
 DbWriter::DbWriter(LogQueue& queue, MySqlPool& pool)
@@ -23,6 +24,7 @@ void DbWriter::start() {
 void DbWriter::stop() {
     if (!running_) return;
     running_ = false;
+    queue_.stop();  // 唤醒可能阻塞在 waitPop 中的 DbWriter 线程
     if (thread_.joinable()) {
         thread_.join();
     }
@@ -227,7 +229,10 @@ void DbWriter::run() {
                 conn = pool_.acquire();
             } catch (const std::exception& e) {
                 fprintf(stderr, "[DbWriter] connect failed: %s, retry in 2s\n", e.what());
-                sleep(2);
+                // 可中断的 sleep：每 100ms 检查一次 running_，避免 shutdown 时死等
+                for (int i = 0; i < 20 && running_; ++i) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                }
                 continue;
             }
         }
@@ -240,7 +245,9 @@ void DbWriter::run() {
         if (!insertEntry(conn, entry)) {
             if (!pool_.reconnect(conn)) {
                 fprintf(stderr, "[DbWriter] reconnect failed, retry later\n");
-                sleep(2);
+                for (int i = 0; i < 20 && running_; ++i) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                }
                 continue;
             }
             insertEntry(conn, entry);

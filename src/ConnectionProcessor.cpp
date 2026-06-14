@@ -11,6 +11,7 @@
 #include <cstring>
 #include <cerrno>
 #include <chrono>
+#include <thread>
 #include <iostream>
 #include <arpa/inet.h>
 
@@ -51,8 +52,17 @@ void ConnectionProcessor::stop() {
     if (!running_) return;
     running_ = false;
 
+    // 向每个 Worker 的 eventfd 依次写入唤醒信号。
+    // 所有 Worker 共享同一个 eventfd，而 eventfd 的计数器可被单次 read()
+    // 全部消耗归零，导致只有 1 个 Worker 被唤醒，其余永久阻塞在 epoll_wait(-1) 中。
+    // 解决方式：循环写入，每次写入后短暂休眠，让刚被唤醒的 Worker 有机会
+    // 读取 eventfd（归零计数器）并退出，下一个 Worker 再被下一次写入唤醒。
     for (int i = 0; i < threadNum_; ++i) {
-        queue_.push(clientInfo());
+        uint64_t u = 1;
+        if (write(queue_.getEventFd(), &u, sizeof(u)) != sizeof(u)) {
+            fprintf(stderr, "ConnectionProcessor::stop write eventfd failed\n");
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 
     for (auto& t : threads_) {
